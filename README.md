@@ -6,7 +6,7 @@ WebGL2 üzerinde koşan ve **imzalı APK** olarak yayınlanan bir mobil sokak ya
 | | |
 |---|---|
 | 🎮 **Oyna (tarayıcı)** | `web/` klasörü — `node tools/webserve.js` ile açılır (canlı önizleme) |
-| 📱 **APK (Android 7.0+)** | [`dist/app/emirdrive-v1.0.0.apk`](dist/app/emirdrive-v1.0.0.apk) — v2 + v3 imzalı |
+| 📱 **APK (Android 7.0+)** | [`dist/app/emirdrive-v1.0.0.apk`](dist/app/emirdrive-v1.0.0.apk) — v2 + v3 imzalı, 715 KB |
 | 🧱 **Blender projesi** | [`dist/carx_blender.blend`](dist/carx_blender.blend) + `blender/` (kod ile üretilir) |
 | 🖼️ **Görseller** | `art/shots/` (Blender + Cycles), `art/game/` (oyun içi ekran görüntüleri), `art/release/` (banner, ikon) |
 
@@ -28,9 +28,13 @@ kaydırılır; arka plan (su, vinçler, silüet) sabit kalır.
 paketleri, hasar-gövde sistemi, rakip AI, kredi ekonomisi ve tuning garajı
 (motor, lastik, zırh, nitro) — `localStorage`'a kaydedilir.
 
+**Ses**: Tamamen prosedürel (WebAudio) — devirle değişen motor, lastik cızırtısı,
+çarpma, nitro, onarım ve arayüz sesleri. Harici ses dosyası yok, çevrimdışı çalışır.
+
 **Kontroller**: Klavye (`←/→` direksiyon, `Boşluk` el freni/drift, `Shift` nitro,
-`Esc` duraklat). Mobil: ekranın solundaki pedlerle sürükleme + sağdaki
-**DRIFT/TURBO** düğmeleri. Gaz otomatiktir.
+`↓` fren, `Esc` duraklat). Mobil: ekranın solundaki pedlerle sürükleme + sağdaki
+**DRIFT/TURBO** düğmeleri, fren için ekranın alt ortası. Gaz otomatiktir.
+Menüde **NASIL OYNANIR** paneli tüm tuşları listeler.
 
 ## Hızlı başlangıç
 

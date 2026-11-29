@@ -227,6 +227,7 @@
       else if (id === 'close' && this.state === 'help') this.state = 'menu';
       else if (id === 'close' && this.state === 'garage') this.state = (this._wasRace ? 'race' : 'menu');
       else if (id === 'pause' && this.state === 'race') this.togglePause();
+      else if (id === 'exit' && typeof AndroidHost !== 'undefined') AndroidHost.exit();
       else if (id === 'mute') {
         const m = G.Sound ? G.Sound.toggleMute() : false;
         this.hud.toast(m ? 'SES KAPALI' : 'SES AÇIK', '#39e6ff');

@@ -10,6 +10,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -70,6 +71,18 @@ public class MainActivity extends Activity {
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // tiny host bridge: lets the pause menu quit the app cleanly
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void exit() {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        finish();
+                    }
+                });
+            }
+        }, "AndroidHost");
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -118,10 +131,18 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Back should not kill a run in progress; the in-game pause menu handles exit.
+        // Inside a run: pause. On the menus: leave the game.
         web.evaluateJavascript(
-                "window.G && G.instance && G.instance.togglePause && G.instance.togglePause()",
-                null);
+                "(function(){" +
+                "  var g = window.G && G.instance;" +
+                "  if (!g) return 'exit';" +
+                "  if (g.state === 'race' || g.state === 'paused') { g.togglePause(); return 'paused'; }" +
+                "  if (g.state === 'help' || g.state === 'garage') { g.onAction('close'); return 'closed'; }" +
+                "  return 'exit';" +
+                "})()",
+                value -> {
+                    if (value != null && value.contains("exit")) finish();
+                });
     }
 
     @Override

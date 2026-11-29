@@ -325,6 +325,10 @@
       this._button('resume', s, w, h, true);
       this._button('restart', s, w, h, false);
       this._button('garage', s, w, h, false);
+      if (typeof AndroidHost !== 'undefined') {
+        this.buttons.exit = { x: 0.5, y: 0.86, w: 0.30, h: 0.08, label: 'ÇIKIŞ' };
+        this._button('exit', s, w, h, false);
+      }
     }
 
     _drawOver(s, w, h) {
