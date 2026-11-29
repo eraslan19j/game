@@ -193,18 +193,16 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = C.accent;
-      ctx.font = font(s * 0.028, 700);
+      ctx.font = font(s * 0.024, 700);
       ctx.fillText('SKOR', pad, pad);
       ctx.fillStyle = '#fff';
-      ctx.font = font(s * 0.052, 900);
-      ctx.fillText(M.formatScore(g.score), pad, pad + s * 0.034);
+      ctx.font = font(s * 0.048, 900);
+      ctx.fillText(M.formatScore(g.score), pad, pad + s * 0.030);
 
       ctx.fillStyle = C.dim;
-      ctx.font = font(s * 0.024, 600);
-      ctx.fillText('MESAFE ' + M.formatScore(Math.round(g.distance)) + ' M', pad, pad + s * 0.098);
-      ctx.fillText('KOMBO x' + Math.max(1, 1 + Math.floor(g.combo)), pad, pad + s * 0.126);
-      ctx.fillStyle = 'rgba(190,220,255,0.35)';
-      ctx.fillText('MESAFE', pad, pad + s * 0.098);
+      ctx.font = font(s * 0.022, 600);
+      ctx.fillText('MESAFE ' + M.formatScore(Math.round(g.distance)) + ' M   KOMBO x' +
+        Math.max(1, 1 + Math.floor(g.combo)), pad, pad + s * 0.072);
 
       // speedometer bottom-right
       const cx = w - pad - s * 0.12, cy = h - pad - s * 0.10;
@@ -236,12 +234,12 @@
       ctx.fillText('KM/S', cx, cy + s * 0.05);
 
       // damage + boost bars, bottom-left
-      const bx = pad + s * 0.02, by = h - pad - s * 0.20, bw = s * 0.26, bh = s * 0.016;
+      const bx = pad, by = pad + s * 0.150, bw = s * 0.20, bh = s * 0.012;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = C.dim;
       ctx.font = font(s * 0.020, 700);
-      ctx.fillText('GÖVDE', bx, by - s * 0.018);
+      ctx.fillText('GÖVDE', bx, by - s * 0.016);
       ctx.fillStyle = 'rgba(10,20,30,0.75)';
       ctx.fillRect(bx, by, bw, bh);
       const hp = car.hp / 100;
@@ -252,12 +250,12 @@
       ctx.strokeRect(bx, by, bw, bh);
 
       ctx.fillStyle = C.dim;
-      ctx.fillText('TURBO', bx, by + s * 0.040);
+      ctx.fillText('TURBO', bx + bw + s * 0.05, by - s * 0.016);
       ctx.fillStyle = 'rgba(10,20,30,0.75)';
-      ctx.fillRect(bx, by + s * 0.055, bw, bh);
+      ctx.fillRect(bx + bw + s * 0.048, by - bh * 0.5, bw * 0.55, bh);
       ctx.fillStyle = C.accent;
-      ctx.fillRect(bx, by + s * 0.055, bw * car.boost, bh);
-      ctx.strokeRect(bx, by + s * 0.055, bw, bh);
+      ctx.fillRect(bx + bw + s * 0.048, by - bh * 0.5, bw * 0.55 * car.boost, bh);
+      ctx.strokeRect(bx + bw + s * 0.048, by - bh * 0.5, bw * 0.55, bh);
 
       // rival indicator
       const ai = g.traffic.ai;
@@ -378,14 +376,6 @@
       }
       bt.push({ id: 'pause', x: w - pad - s * 0.06, y: pad - s * 0.01, w: s * 0.09, h: s * 0.08 });
       // throttle is automatic on mobile; hint it once
-      if (!this._hintShown) {
-        ctx.globalAlpha = 0.5;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = C.dim;
-        ctx.font = font(s * 0.022, 600);
-        ctx.fillText('GAZ OTOMATİK', w / 2, h - s * 0.115);
-        ctx.globalAlpha = 1;
-      }
     }
 
     _touchBtn(c, r, label, active, round, small) {

@@ -480,10 +480,17 @@ function shadeScene(p) {
   let r = base[0] * (amb[0] + p.sunColor[0] * diff) + spec * p.sunColor[0] * (0.35 + metal * 1.5);
   let g = base[1] * (amb[1] + p.sunColor[1] * diff) + spec * p.sunColor[1] * (0.35 + metal * 1.5);
   let b = base[2] * (amb[2] + p.sunColor[2] * diff) + spec * p.sunColor[2] * (0.35 + metal * 1.5);
+  // metals tint reflections with their base colour
+  const blen = Math.hypot(base[0], base[1], base[2]) || 1e-4;
+  const tint = [0, 1, 2].map((i) => {
+    const t = (base[i] / blen) * blen * 2.2;
+    return Math.min(2, Math.max(0, t)) * metal + (1 - metal);
+  });
+  const envT = [env[0] * tint[0], env[1] * tint[1], env[2] * tint[2]];
   const mixK = fres * (0.35 + 0.55 * metal) * (1 - rough * 0.65);
-  r = r * (1 - mixK) + env[0] * mixK + env[0] * metal * 0.22 * (1 - rough);
-  g = g * (1 - mixK) + env[1] * mixK + env[1] * metal * 0.22 * (1 - rough);
-  b = b * (1 - mixK) + env[2] * mixK + env[2] * metal * 0.22 * (1 - rough);
+  r = r * (1 - mixK) + envT[0] * mixK + envT[0] * metal * 0.22 * (1 - rough);
+  g = g * (1 - mixK) + envT[1] * mixK + envT[1] * metal * 0.22 * (1 - rough);
+  b = b * (1 - mixK) + envT[2] * mixK + envT[2] * metal * 0.22 * (1 - rough);
   // headlight cone
   const toCar = [p.P[0] - p.carPos[0], p.P[1] - p.carPos[1], p.P[2] - p.carPos[2]];
   const along = dot(toCar, p.carDir);
@@ -500,7 +507,7 @@ function shadeScene(p) {
   r += p.emi[0] * tw; g += p.emi[1] * tw; b += p.emi[2] * tw;
   // wet sheen
   const wet = smoothstep(0.4, 1.0, 1 - rough) * 0.10;
-  r += env[0] * wet; g += env[1] * wet; b += env[2] * wet;
+  r += envT[0] * wet; g += envT[1] * wet; b += envT[2] * wet;
   // fog
   const dist = Math.hypot(p.camPos[0] - p.P[0], p.camPos[1] - p.P[1], p.camPos[2] - p.P[2]);
   const fog = Math.min(0.92, 1 - Math.exp(-Math.pow(dist * p.fogD, 2)));

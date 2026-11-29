@@ -120,8 +120,8 @@ def road(col):
 def building(col, name, x, y, w, d, h, seed=0, neon=None, facing=1.0):
     """facing=+1: front is on the +X side; facing=-1: front on -X side."""
     rnd = random.Random(seed)
-    fc = (0.004 + rnd.random() * 0.008, 0.005 + rnd.random() * 0.008,
-          0.008 + rnd.random() * 0.010, 1)
+    fc = (0.0022 + rnd.random() * 0.004, 0.0028 + rnd.random() * 0.004,
+          0.0045 + rnd.random() * 0.006, 1)
     facade = C.material(f"Facade_{name}", fc, roughness=0.75, metallic=0.05)
     objs = []
     objs.append(C.box(name, (w, d, h), loc=(x, y, h / 2), mat=facade,

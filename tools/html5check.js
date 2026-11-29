@@ -662,6 +662,7 @@ if (process.env.DEBUG) {
   console.error('MESHES', JSON.stringify(info));
 }
 for (const t of shotTimes) {
+  for (const a of ACTIONS) if (!a.done && t >= a.t) { a.done = true; G.Test.act(a.id); }
   step(Math.max(0, t - last));
   last = t;
   G.Test.renderOnce();
@@ -677,7 +678,6 @@ for (const t of shotTimes) {
     console.error('SOFT', JSON.stringify(glx.__st), 'dbg', glx.__dbg, 'kind', glx.state.program && glx.state.program.kind, 'vao', !!glx.state.vao);
   }
   const st = G.Test.state();
-  for (const a of ACTIONS) if (!a.done && t >= a.t) { a.done = true; G.Test.act(a.id); }
   const shotName = SHOT_NAMES[shotTimes.indexOf(t)] || ('t' + String(Math.round(t * 10)).padStart(3, '0'));
   const f = capture(shotName);
   report.push({ t, state: st.screen, speed: Math.round((st.speed || 0) * 3.6), score: Math.round(st.score || 0), draws: st.draws, tris: st.tris, file: path.basename(f) });

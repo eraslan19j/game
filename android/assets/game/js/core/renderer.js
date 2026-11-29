@@ -66,8 +66,12 @@
 
     vec3 col = base * (ambient + uSunColor * diff);
     col += spec * uSunColor * (0.35 + metal * 1.5);
-    col = mix(col, envRefl * mix(0.35, 1.15, metal), fres * mix(0.35, 0.9, metal) * (1.0 - rough * 0.65));
-    col += envRefl * metal * 0.22 * (1.0 - rough);
+    // metals tint their reflections with the base colour (keeps the car blue,
+    // not bronze, under the warm sunset light)
+    vec3 tint = mix(vec3(1.0), normalize(base + vec3(1e-4)) * length(base) * 2.2, metal);
+    vec3 envT = envRefl * clamp(tint, 0.0, 2.0);
+    col = mix(col, envT * mix(0.35, 1.15, metal), fres * mix(0.35, 0.9, metal) * (1.0 - rough * 0.65));
+    col += envT * metal * 0.22 * (1.0 - rough);
 
     // headlight cone from the player's car
     vec3 toCar = vPos - uCarPos;
