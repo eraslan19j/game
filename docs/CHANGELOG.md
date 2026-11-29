@@ -1,5 +1,36 @@
 # Sürüm notları
 
+## v1.0.2 — araç modeli baştan (GT-R Nismo referansı) (2026-11-29)
+
+Kullanıcının verdiği Nissan GT-R Nismo R35 referanslarına göre oyuncu aracı
+sıfırdan yeniden modellendi.
+
+### Gövde
+- Yeni kesit sistemi: `FLANK` eğrisi (dikeye yakın kapı yüzeyi → keskin omuz →
+  düz kaput/güverte) + `body_ring()`. Eski "sabun kalıbı" siluet gitti.
+- Ölçüler referans çizimden: uzunluk **4.66 m**, dingil **2.78 m**, yükseklik
+  **1.36 m**, tekerlek **0.340 m**, çamurluklarla genişlik **~1.99 m**.
+  `tools/car_critique.py` ile doğrulandı: **FAILS 0**.
+- Geniş gövde: her aksta süpürülmüş çamurluk (`_flare`), gövde rengi.
+- Kabin artık tek parça, ızgara yapısıyla (`cabin_shell`): her dörtgen ayrı
+  malzeme alıyor → cam, boyalı tavan, siyah B-direği, krom pencere çerçevesi
+  birebir gövdeye oturuyor (yüzen cam/çerçeve yok).
+
+### Detaylar
+- Nismo karbon kaput ve kaput louvre'ları, karbon marşpiyel + kırmızı şerit.
+- GT-R yüzü: büyük karbon ızgara, kırmızı çerçeve, krom bar, köşe girişleri,
+  dikey LED'ler, üçlü LED projektör + boomerang gündüz farı.
+- Arka: siyah panel içinde **dört yuvarlak stop**, kırmızı reflektör çizgisi,
+  karbon difüzör + dört titanyum egzoz, tam genişlik **swan-neck kanat**.
+- Paneller artık gövde yüzeyinden örneklenerek yerleştiriliyor
+  (`surface_point`, `front_x`, `rear_x`) — hiçbir parça havada durmuyor.
+- Normaller her mesh'te yeniden hesaplanıyor (`_recalc_normals`), gövde
+  subdivision'ı 2 seviyeye çıkarıldı → temiz, dalgasız yansımalar.
+
+### Denetim aracı
+`tools/car_critique.py` GT-R hedeflerine göre güncellendi (yükseklik artık cam
+mesh'inden, tavan uzunluğu kabin tablosundan okunuyor).
+
 ## v1.0.1 — kurulum düzeltmesi + araç modeli (2026-11-29)
 
 ### Kurulum hatası (INSTALL_FAILED_INVALID_APK)

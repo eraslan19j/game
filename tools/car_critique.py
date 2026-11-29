@@ -21,15 +21,18 @@ from lib import car as CAR                     # noqa: E402
 
 # Reference proportions (Nissan S15-class JDM coupe with a wide-body kit).
 # Measured off the drift-car reference photos, in metres.
+# Target: Nissan GT-R Nismo R35 with a Liberty-Walk-class wide body.
+# From the blueprint overhead drawing: body 1950 mm, 2050 mm over the wing,
+# height 1365 mm, wheelbase/track 2780/1600 mm.
 REF = {
-    'length': 4.45,
-    'width_over_flares': 2.00,
-    'height': 1.36,
-    'wheelbase': 2.525,
-    'front_overhang': 0.85,
-    'rear_overhang': 0.80,
-    'wheel_radius': 0.315,
-    'roof_fraction': 0.39,      # roof length / total length
+    'length': 4.66,
+    'width_over_flares': 2.05,
+    'height': 1.365,
+    'wheelbase': 2.78,
+    'front_overhang': 0.83,
+    'rear_overhang': 0.90,
+    'wheel_radius': 0.34,
+    'roof_fraction': 0.32,      # roof + glazing length / total length
 }
 
 
@@ -46,14 +49,16 @@ def measure():
     for f in flares:
         for v in f.data.vertices:
             fy = max(fy, abs(v.co.y))
-    roof = bpy.data.objects['Car_Roof']
-    rx = [v.co.x for v in roof.data.vertices]
+    roof_xs = [c[0] for c in CAR.CABIN if c[4] > 1.24]
+    glass = bpy.data.objects['Car_Glass']
+    gz = [v.co.z for v in glass.data.vertices]
     out = {
         'length': max(xs) - min(xs),
         'width_body': (max(ys) - min(ys)),
         'width_flares': fy * 2,
         'height_body': max(zs),
-        'roof_length': max(rx) - min(rx),
+        'height': max(max(zs), max(gz)),
+        'roof_length': max(roof_xs) - min(roof_xs),
         'wheel_radius': CAR.WHEEL_R,
         'wheelbase': CAR.WHEEL_X * 2,
     }
@@ -64,7 +69,7 @@ def measure():
 def score(m):
     rows = []
     for k, ref in REF.items():
-        got = m.get(k)
+        got = m.get(k, m.get('height') if k == 'height' else None)
         if got is None:
             continue
         err = (got - ref) / ref * 100.0
@@ -95,11 +100,11 @@ def render(car, path, shot):
 
 SHOTS = {
     # reference 1: low rear three-quarter (the drift-car hero angle)
-    'rear34': ((4.9, -5.0, 1.45), (0.10, 0.05, 0.85)),
+    'rear34': ((5.2, -4.6, 1.30), (0.05, 0.0, 0.82)),
     # reference 2: side profile - the angle that exposes proportions
-    'side': ((0.0, -7.2, 0.95), (0.0, 0.0, 0.72)),
+    'side': ((0.0, 7.4, 0.85), (0.0, 0.0, 0.72)),
     # front three-quarter
-    'front34': ((-5.2, -4.6, 1.35), (0.0, 0.0, 0.75)),
+    'front34': ((-5.4, -4.2, 1.25), (0.0, 0.0, 0.78)),
 }
 
 
