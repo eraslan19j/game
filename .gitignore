@@ -1,0 +1,15 @@
+# build intermediates -------------------------------------------------------
+dist/app/build/
+tools/android/*.jar
+tools/android/android.jar
+tools/android/aapt2
+node_modules/
+__pycache__/
+*.pyc
+
+# blender side -------------------------------------------------------------
+blender/.cache/
+*.blend1
+
+# keep: dist/app/*.apk, dist/assets/*.glb, dist/carx_blender.blend,
+#       web/, art/, keys/emirdrive-release.jks (needed for updates)

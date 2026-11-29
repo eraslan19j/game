@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>EMİR DRIVE - İstanbul Gece Sokak Yarışı</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: #04060c;
+    touch-action: none; overscroll-behavior: none;
+    font-family: "Rajdhani", "Arial Narrow", Arial, sans-serif; color: #eaf6ff;
+  }
+  #gl, #hud {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none;
+  }
+  #gl { z-index: 1; background: #04060c; }
+  #hud { z-index: 2; pointer-events: none; }
+  #splash {
+    position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 45%, #0b1b30 0%, #04060c 70%);
+    transition: opacity .5s ease; font-weight: 700; letter-spacing: .18em;
+  }
+  #splash .logo {
+    font-size: clamp(28px, 7vw, 64px); font-weight: 900; letter-spacing: .12em;
+    color: #fff; text-shadow: 0 0 24px rgba(57,230,255,.8), 0 0 60px rgba(57,230,255,.35);
+  }
+  #splash .sub { font-size: clamp(10px, 2.4vw, 14px); color: #6fd4ff; opacity: .85; }
+  #splash .bar { width: min(260px, 60vw); height: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #splash .bar i { display: block; width: 40%; height: 100%; background: linear-gradient(90deg,#39e6ff,#52ff6e); animation: slide 1.1s infinite ease-in-out; }
+  @keyframes slide { 0% { transform: translateX(-110%);} 100% { transform: translateX(260%);} }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="splash">
+  <div class="logo">EMİR DRIVE</div>
+  <div class="sub">İSTANBUL · GECE · SOKAK YARIŞI</div>
+  <div class="bar"><i></i></div>
+</div>
+<script src="js/core/math.js"></script>
+<script src="js/core/gltf.js"></script>
+<script src="js/core/renderer.js"></script>
+<script src="js/game/meshgen.js"></script>
+<script src="js/game/world.js"></script>
+<script src="js/game/car.js"></script>
+<script src="js/game/traffic.js"></script>
+<script src="js/game/fx.js"></script>
+<script src="js/game/hud.js"></script>
+<script src="js/game/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
