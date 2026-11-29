@@ -157,9 +157,10 @@ function make2D(canvas) {
     translate(x, y) { state.ops.push(['tr', x, y]); },
     rotate(a) { state.ops.push(['rot', a]); },
     scale(x, y) { state.ops.push(['sc', x, y]); },
-    createLinearGradient() {
+    createLinearGradient(x0, y0, x1, y1) {
       const stops = [];
-      return { __grad: true, stops, addColorStop(o, c) { stops.push([o, c]); } };
+      return { __grad: true, x0, y0, x1, y1, stops,
+        addColorStop(o, c) { stops.push([o, c]); } };
     },
     createRadialGradient() {
       const stops = [];
@@ -187,16 +188,19 @@ function rasterise2D(canvas) {
     out[o] = out[o] * (1 - alpha) + col[0] * alpha;
     out[o + 1] = out[o + 1] * (1 - alpha) + col[1] * alpha;
     out[o + 2] = out[o + 2] * (1 - alpha) + col[2] * alpha;
-    out[o + 3] = 1;
+    out[o + 3] = Math.min(1, out[o + 3] * (1 - alpha) + alpha);
   };
   let path = [];
   let cur = null;
   const parseCol = (c) => {
     if (c && c.__grad) {
-      // approximate a gradient by its average colour
-      let r = 0, g = 0, b = 0, n = 0;
-      for (const [o, col] of c.stops) { const p = parseCol(col); r += p[0]; g += p[1]; b += p[2]; n++; }
-      return n ? [r / n, g / n, b / n] : [0.1, 0.15, 0.2];
+      // approximate a gradient by its average colour *and average alpha*
+      let r = 0, g = 0, b = 0, a = 0, n = 0;
+      for (const [o, col] of c.stops) {
+        const p = parseCol(col);
+        r += p[0]; g += p[1]; b += p[2]; a += (p[3] === undefined ? 1 : p[3]); n++;
+      }
+      return n ? [r / n, g / n, b / n, a / n] : [0.1, 0.15, 0.2, 1];
     }
     if (typeof c !== 'string') return [1, 1, 1];
     if (c[0] === '#') {
@@ -204,11 +208,22 @@ function rasterise2D(canvas) {
       if (hex.length === 3) hex = hex.split('').map((x) => x + x).join('');
       return [parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255];
     }
+    if (c.indexOf('transparent') === 0) return [0, 0, 0, 0];
     const m = /rgba?\(([^)]+)\)/.exec(c);
-    if (m) { const p = m[1].split(',').map(Number); return [p[0] / 255, p[1] / 255, p[2] / 255]; }
-    return [1, 1, 1];
+    if (m) {
+      const p = m[1].split(',').map(Number);
+      return [p[0] / 255, p[1] / 255, p[2] / 255, p[3] === undefined ? 1 : p[3]];
+    }
+    return [1, 1, 1, 1];
   };
-  for (const op of ops) {
+  // the stub keeps every draw op of every frame; a real canvas is wiped by
+  // clearRect each frame, so only replay the ops after the last full clear
+  let start = 0;
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = ops[i];
+    if (op[0] === 'clear' && op[3] >= w && op[4] >= h) { start = i + 1; break; }
+  }
+  for (const op of ops.slice(start)) {
     switch (op[0]) {
       case 'clear': {
         for (let y = Math.max(0, op[2]); y < Math.min(h, op[2] + op[4]); y++) {
@@ -219,14 +234,39 @@ function rasterise2D(canvas) {
         break;
       }
       case 'rect': {
-        const col = parseCol(op[5]);
-        for (let y = Math.max(0, Math.min(op[2], op[2] + op[4])); y < Math.min(h, Math.max(op[2], op[2] + op[4])); y++) {
-          for (let x = Math.max(0, Math.min(op[1], op[1] + op[3])); x < Math.min(w, Math.max(op[1], op[1] + op[3])); x++) {
-            const o = (y * w + x) * 4, a = op[6];
+        const gs = op[5];
+        const grad = gs && gs.__grad ? gs : null;
+        const flat = grad ? null : parseCol(gs);
+        const sample = (px, py) => {
+          if (!grad) return flat;
+          const dx = (grad.x1 - grad.x0) || 1e-6, dy = (grad.y1 - grad.y0) || 0;
+          const len2 = dx * dx + dy * dy;
+          let t = ((px - grad.x0) * dx + (py - grad.y0) * dy) / len2;
+          t = Math.max(0, Math.min(1, t));
+          const st = grad.stops;
+          if (!st.length) return [0, 0, 0, 1];
+          let a = st[0], b = st[st.length - 1];
+          for (let i = 0; i < st.length - 1; i++) {
+            if (t >= st[i][0] && t <= st[i + 1][0]) { a = st[i]; b = st[i + 1]; break; }
+          }
+          const span = (b[0] - a[0]) || 1e-6;
+          const k = Math.max(0, Math.min(1, (t - a[0]) / span));
+          const ca = parseCol(a[1]), cb = parseCol(b[1]);
+          return [ca[0] + (cb[0] - ca[0]) * k, ca[1] + (cb[1] - ca[1]) * k,
+            ca[2] + (cb[2] - ca[2]) * k,
+            (ca[3] === undefined ? 1 : ca[3]) * (1 - k) + (cb[3] === undefined ? 1 : cb[3]) * k];
+        };
+        const y0 = Math.max(0, Math.min(op[2], op[2] + op[4])), y1 = Math.min(h, Math.max(op[2], op[2] + op[4]));
+        const x0 = Math.max(0, Math.min(op[1], op[1] + op[3])), x1 = Math.min(w, Math.max(op[1], op[1] + op[3]));
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const o = (y * w + x) * 4;
+            const col = sample(x, y);
+            const a = op[6] * (col[3] === undefined ? 1 : col[3]);
             out[o] = out[o] * (1 - a) + col[0] * a;
             out[o + 1] = out[o + 1] * (1 - a) + col[1] * a;
             out[o + 2] = out[o + 2] * (1 - a) + col[2] * a;
-            out[o + 3] = 1;
+            out[o + 3] = out[o + 3] * (1 - a) + a;
           }
         }
         break;
@@ -282,7 +322,7 @@ function rasterise2D(canvas) {
               out[o] = out[o] * (1 - a) + col[0] * a;
               out[o + 1] = out[o + 1] * (1 - a) + col[1] * a;
               out[o + 2] = out[o + 2] * (1 - a) + col[2] * a;
-              out[o + 3] = 1;
+              out[o + 3] = out[o + 3] * (1 - a) + a;
             }
           }
         }
@@ -619,6 +659,7 @@ const G = ctx.G;
 G.headless = true;
 if (process.env.NOBLOOM) G.debugBloom = 0;
 if (process.env.ONLY) G.only = process.env.ONLY;
+if (process.env.NOFAR) G.noFar = true;
 if (process.env.EXPOSURE) G.debugExposure = parseFloat(process.env.EXPOSURE);
 G.__debug = { elements, canvases, document: documentStub, window: windowStub };
 if (G.boot) {
@@ -724,7 +765,7 @@ for (const t of shotTimes) {
   const st = G.Test.state();
   const shotName = SHOT_NAMES[shotTimes.indexOf(t)] || ('t' + String(Math.round(t * 10)).padStart(3, '0'));
   const f = capture(shotName);
-  report.push({ t, state: st.screen, speed: Math.round((st.speed || 0) * 3.6), score: Math.round(st.score || 0), draws: st.draws, tris: st.tris, file: path.basename(f) });
+  report.push({ t, state: st.screen, speed: Math.round((st.speed || 0) * 3.6), score: Math.round(st.score || 0), hp: st.hp, particles: st.particles, smoke: st.smoke, draws: st.draws, tris: st.tris, file: path.basename(f) });
 }
 console.log(JSON.stringify({ frames: frame, shots: report }, null, 1));
 

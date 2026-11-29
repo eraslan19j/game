@@ -22,6 +22,24 @@
         metal === undefined ? 0.2 : metal, rough === undefined ? 0.6 : rough);
     }
   };
+  /* like tri() but with one colour per vertex (for soft gradients) */
+  Builder.prototype.triC = function (a, b, c, cols, emi, metal, rough) {
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let nx = ab[1] * ac[2] - ab[2] * ac[1];
+    let ny = ab[2] * ac[0] - ab[0] * ac[2];
+    let nz = ab[0] * ac[1] - ab[1] * ac[0];
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    const pts = [a, b, c];
+    for (let i = 0; i < 3; i++) {
+      const p = pts[i], col = cols[i];
+      this.v.push(p[0], p[1], p[2], nx, ny, nz,
+        col[0], col[1], col[2], col[3] === undefined ? 1 : col[3],
+        emi ? emi[0] : 0, emi ? emi[1] : 0, emi ? emi[2] : 0,
+        metal === undefined ? 0.2 : metal, rough === undefined ? 0.6 : rough);
+    }
+  };
   Builder.prototype.quad = function (a, b, c, d, col, emi, metal, rough) {
     this.tri(a, b, c, col, emi, metal, rough);
     this.tri(a, c, d, col, emi, metal, rough);
@@ -191,10 +209,31 @@
   }
 
   function smokeQuad() {
+    // radial puff: alpha falls off smoothly from the centre, so overlapping
+    // sprites read as tyre smoke instead of hard squares
     const b = new Builder();
-    const col = [0.75, 0.78, 0.85, 1];
-    b.quad([-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0], col,
-      null, 0, 1);
+    const RINGS = 3, SEG = 12;
+    const col = [0.82, 0.84, 0.88];
+    const emi = [0.26, 0.27, 0.30];
+    const pt = (r, i) => {
+      const a = (i / SEG) * Math.PI * 2;
+      return [Math.cos(a) * 0.5 * r, Math.sin(a) * 0.5 * r, 0];
+    };
+    const alphaAt = (r) => 1.0 - Math.pow(r, 1.6) * 0.95;
+    for (let r = 0; r < RINGS; r++) {
+      const r0 = r / RINGS, r1 = (r + 1) / RINGS;
+      const c0 = col.concat(alphaAt(r0)), c1 = col.concat(alphaAt(r1));
+      for (let i = 0; i < SEG; i++) {
+        const p00 = pt(r0, i), p01 = pt(r0, i + 1);
+        const p10 = pt(r1, i), p11 = pt(r1, i + 1);
+        if (r0 === 0) {
+          b.triC([0, 0, 0], p10, p11, [c0, c1, c1], emi, 0, 1);
+        } else {
+          b.triC(p00, p10, p11, [c0, c1, c1], emi, 0, 1);
+          b.triC(p00, p11, p01, [c0, c1, c0], emi, 0, 1);
+        }
+      }
+    }
     return b.build();
   }
 

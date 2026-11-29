@@ -52,9 +52,9 @@
     _buttons() {
       // relative layout, scaled by min(w,h)
       return {
-        menuStart: { x: 0.5, y: 0.66, w: 0.34, h: 0.10, label: 'BAŞLA' },
-        help: { x: 0.5, y: 0.79, w: 0.34, h: 0.075, label: 'NASIL OYNANIR' },
-        shop: { x: 0.5, y: 0.87, w: 0.34, h: 0.065, label: 'TUNING' },
+        menuStart: { x: 0.265, y: 0.63, w: 0.37, h: 0.105, label: 'BAŞLA' },
+        help: { x: 0.265, y: 0.745, w: 0.37, h: 0.072, label: 'NASIL OYNANIR' },
+        shop: { x: 0.265, y: 0.825, w: 0.37, h: 0.062, label: 'TUNING GARAJI' },
         resume: { x: 0.5, y: 0.52, w: 0.30, h: 0.09, label: 'DEVAM' },
         restart: { x: 0.5, y: 0.64, w: 0.30, h: 0.09, label: 'YENİDEN BAŞLAT' },
         garage: { x: 0.5, y: 0.76, w: 0.30, h: 0.09, label: 'GARAJ' },
@@ -76,8 +76,8 @@
       else if (st === 'race') this._drawRace(s, w, h);
       else if (st === 'paused') { this._drawRace(s, w, h); this._drawPause(s, w, h); }
       else if (st === 'over') { this._drawRace(s, w, h); this._drawOver(s, w, h); }
-      else if (st === 'garage') { this._drawRace(s, w, h); this._drawGarage(s, w, h); }
-      else if (st === 'help') { this._drawMenu(s, w, h); this._drawHelp(s, w, h); }
+      else if (st === 'garage') this._drawGarage(s, w, h);
+      else if (st === 'help') this._drawHelp(s, w, h);
       this._drawToast(s, w, h);
       if (this.game.state === 'race') this._drawTouch(s, w, h);
     }
@@ -86,22 +86,22 @@
       const ctx = this.ctx;
       // dark gradient at the top/bottom for readability
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(2,6,14,0.80)');
-      g.addColorStop(0.42, 'rgba(2,6,14,0.10)');
-      g.addColorStop(1, 'rgba(2,6,14,0.86)');
+      g.addColorStop(0, 'rgba(2,6,14,0.88)');
+      g.addColorStop(0.55, 'rgba(2,6,14,0.42)');
+      g.addColorStop(1, 'rgba(2,6,14,0.92)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
 
-      // title
-      const cx = w / 2;
-      const titleY = h * 0.27;
-      ctx.textAlign = 'center';
+      // title + panel live in the left column so the hero car stays visible
+      const cx = w * 0.30;
+      const titleY = h * 0.22;
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.shadowColor = 'rgba(57,230,255,0.85)';
       ctx.shadowBlur = s * 0.05;
       ctx.fillStyle = '#ffffff';
       ctx.font = font(s * 0.105, 900);
-      ctx.fillText('EMİR DRIVE', cx, titleY);
+      ctx.fillText('EMİR DRIVE', w * 0.05, titleY);
       // chrome sweep on the title
       ctx.shadowBlur = 0;
       const tg = ctx.createLinearGradient(0, titleY - s * 0.06, 0, titleY + s * 0.06);
@@ -110,23 +110,23 @@
       tg.addColorStop(1, 'rgba(82,255,110,0.85)');
       ctx.fillStyle = tg;
       ctx.font = font(s * 0.10, 900);
-      ctx.fillText('EMİR DRIVE', cx, titleY);
+      ctx.fillText('EMİR DRIVE', w * 0.05, titleY);
 
       ctx.fillStyle = C.accent;
       ctx.font = font(s * 0.028, 700);
-      ctx.fillText('İSTANBUL • GECE • SOKAK YARIŞI', cx, titleY + s * 0.085);
+      ctx.fillText('İSTANBUL • GECE • SOKAK YARIŞI', w * 0.052, titleY + s * 0.085);
 
       // best score panel
       const best = this.game.best;
       ctx.font = font(s * 0.032, 700);
       ctx.fillStyle = C.dim;
-      ctx.fillText('EN İYİ SKOR', cx, h * 0.44);
+      ctx.fillText('EN İYİ SKOR', w * 0.052, h * 0.40);
       ctx.font = font(s * 0.052, 800);
       ctx.fillStyle = C.gold;
-      ctx.fillText(M.formatScore(best.score || 0), cx, h * 0.485);
+      ctx.fillText(M.formatScore(best.score || 0), w * 0.052, h * 0.455);
       ctx.font = font(s * 0.026, 600);
       ctx.fillStyle = C.dim;
-      ctx.fillText('MESAFE ' + M.formatScore(Math.round(best.distance || 0)) + ' M   •   ' + (best.rank || 'ROOKIE'), cx, h * 0.525);
+      ctx.fillText('MESAFE ' + M.formatScore(Math.round(best.distance || 0)) + ' M   •   ' + (best.rank || 'ROOKIE'), w * 0.052, h * 0.495);
 
       this._button('menuStart', s, w, h, true);
       this._button('help', s, w, h, false);
@@ -134,7 +134,8 @@
 
       ctx.fillStyle = C.dim;
       ctx.font = font(s * 0.022, 600);
-      ctx.fillText('CARX STREET TARZI  •  BLENDER 5.3 İLE ÜRETİLDİ', cx, h * 0.945);
+      ctx.textAlign = 'left';
+      ctx.fillText('CARX STREET TARZI  •  BLENDER 5.3 İLE ÜRETİLDİ', w * 0.052, h * 0.945);
     }
 
     _button(id, s, w, h, primary) {
@@ -272,14 +273,18 @@
 
     _drawHelp(s, w, h) {
       const ctx = this.ctx;
-      ctx.fillStyle = 'rgba(2,6,14,0.85)';
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, 'rgba(3,8,18,0.97)');
+      bg.addColorStop(0.6, 'rgba(3,8,18,0.93)');
+      bg.addColorStop(1, 'rgba(3,8,18,0.98)');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
       const cx = w / 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = C.accent;
       ctx.font = font(s * 0.048, 900);
-      ctx.fillText('NASIL OYNANIR', cx, h * 0.17);
+      ctx.fillText('NASIL OYNANIR', cx, h * 0.15);
 
       const rows = [
         ['DIREKSIYON', 'Klavye  < >  veya  sol pedler / ekrani surukle'],
@@ -291,8 +296,8 @@
         ['PUAN', 'Hiz + drift kombo carpani, kazada sifirlanir'],
         ['KREDI', 'Skordan kazanilir, TUNING garajinda harcanir']
       ];
-      const top = h * 0.255;
-      const step = s * 0.065;
+      const top = h * 0.27;
+      const step = s * 0.072;
       const keyX = Math.max(w * 0.20, cx - s * 0.42);
       const descX = keyX + Math.min(w * 0.06, s * 0.10);
       ctx.font = font(s * 0.024, 700);
@@ -306,7 +311,7 @@
         ctx.fillText(r[1], descX, y);
       });
 
-      this.buttons.close.y = 0.86;
+      this.buttons.close.y = 0.905;
       this.buttons.close.label = 'GERİ';
       this._button('close', s, w, h, true);
       this.buttons.close.y = 0.82;
@@ -353,37 +358,59 @@
     _drawGarage(s, w, h) {
       const ctx = this.ctx;
       const g = this.game;
-      ctx.fillStyle = 'rgba(2,6,14,0.78)';
+      // dark gradient: solid on the left (panel), clear on the right (car)
+      const gr = ctx.createLinearGradient(0, 0, w, 0);
+      gr.addColorStop(0, 'rgba(2,6,14,0.94)');
+      gr.addColorStop(0.48, 'rgba(2,6,14,0.86)');
+      gr.addColorStop(1, 'rgba(2,6,14,0.10)');
+      ctx.fillStyle = gr;
       ctx.fillRect(0, 0, w, h);
-      ctx.textAlign = 'center';
+
+      const left = w * 0.055;
+      const panelW = Math.min(w * 0.52, s * 0.95);
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#fff';
-      ctx.font = font(s * 0.058, 900);
-      ctx.fillText('TUNING GARAJI', w / 2, h * 0.18);
+      ctx.font = font(s * 0.055, 900);
+      ctx.fillText('TUNING GARAJI', left, h * 0.14);
+      ctx.fillStyle = C.gold;
+      ctx.font = font(s * 0.026, 800);
+      ctx.fillText('KREDİ ' + M.formatScore(g.coins), left, h * 0.235);
       ctx.fillStyle = C.dim;
-      ctx.font = font(s * 0.024, 600);
-      ctx.fillText('KREDİ: ' + M.formatScore(g.coins) + '   •   ARAÇ: ' + g.save.carName, w / 2, h * 0.26);
-      const items = g.upgrades;
-      let y = h * 0.36;
-      for (const it of items) {
+      ctx.font = font(s * 0.023, 600);
+      ctx.fillText(g.save.carName + '  •  YÜKSELTMELER KALICI', left + s * 0.20, h * 0.235);
+
+      let y = h * 0.325;
+      for (const it of g.upgrades) {
         const owned = g.save.upgrades[it.id];
-        const x = w / 2;
-        ctx.fillStyle = owned ? 'rgba(20,60,40,0.8)' : (g.coins >= it.cost ? 'rgba(16,34,54,0.85)' : 'rgba(30,20,24,0.8)');
-        ctx.fillRect(x - w * 0.30, y - s * 0.035, w * 0.60, s * 0.07);
-        ctx.strokeStyle = owned ? C.accent2 : 'rgba(120,180,230,0.4)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x - w * 0.30, y - s * 0.035, w * 0.60, s * 0.07);
+        const affordable = g.coins >= it.cost;
+        const bh = Math.max(s * 0.062, h * 0.075);
+        ctx.fillStyle = owned ? 'rgba(20,60,40,0.82)'
+          : (affordable ? 'rgba(16,34,54,0.86)' : 'rgba(30,20,24,0.82)');
+        this._roundRect(left - s * 0.012, y - bh / 2, panelW, bh, s * 0.012);
+        ctx.fill();
+        ctx.strokeStyle = owned ? C.accent2 : 'rgba(120,180,230,0.42)';
+        ctx.lineWidth = Math.max(1, s * 0.0025);
+        ctx.stroke();
         ctx.textAlign = 'left';
         ctx.fillStyle = '#fff';
         ctx.font = font(s * 0.026, 700);
-        ctx.fillText(it.name, x - w * 0.28, y);
+        ctx.fillText(it.name, left + s * 0.012, y - s * 0.008);
+        ctx.fillStyle = 'rgba(190,220,255,0.6)';
+        ctx.font = font(s * 0.018, 600);
+        ctx.fillText(it.desc, left + s * 0.012, y + s * 0.022);
         ctx.textAlign = 'right';
-        ctx.fillStyle = owned ? C.accent2 : (g.coins >= it.cost ? C.gold : C.warn);
-        ctx.font = font(s * 0.026, 800);
-        ctx.fillText(owned ? 'AÇIK' : M.formatScore(it.cost) + ' KREDİ', x + w * 0.27, y);
-        this.controls.push({ id: 'up:' + it.id, x: x - w * 0.30, y: y - s * 0.035, w: w * 0.60, h: s * 0.07 });
-        y += s * 0.085;
+        ctx.fillStyle = owned ? C.accent2 : (affordable ? C.gold : C.warn);
+        ctx.font = font(s * 0.021, 800);
+        ctx.fillText(owned ? 'AÇIK' : M.formatScore(it.cost) + ' KREDİ', left + panelW - s * 0.026, y);
+        this.controls.push({
+          id: 'up:' + it.id, x: left - s * 0.012, y: y - bh / 2, w: panelW, h: bh
+        });
+        y += bh + s * 0.018;
       }
+      this.buttons.close.y = 0.885;
+      this.buttons.close.x = 0.5 * (left * 2 + panelW) / w;
+      this.buttons.close.w = Math.min(0.36, panelW / w * 0.9);
       this._button('close', s, w, h, true);
     }
 
@@ -422,7 +449,7 @@
       this._touchBtn({ x: w - pad - s * 0.02, y: pad + s * 0.032 }, s * 0.026, '| |', false, false, true);
       const muted = G.Sound && G.Sound.muted;
       this._touchBtn({ x: w - pad - s * 0.02, y: pad + s * 0.112 }, s * 0.024,
-        muted ? 'x' : '))', false, false, true);
+        muted ? 'OFF' : 'SES', false, false, true);
       for (const [c, id] of [[left, 'left'], [right, 'right'], [drift, 'drift'], [boost, 'boost']]) {
         bt.push({ id, x: c.x - big * 0.5, y: c.y - big * 0.5, w: big, h: big });
       }

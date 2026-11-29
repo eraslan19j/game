@@ -68,13 +68,12 @@ def build_world(strength=0.55):
 # ------------------------------------------------------------------ street ---
 def road(col):
     objs = []
-    asphalt = C.noise_material(
-        "WetAsphalt", (0.006, 0.006, 0.008, 1), (0.030, 0.030, 0.036, 1),
-        scale=140.0, detail=10.0, roughness=0.55, bump=0.10)
-    bsdf = asphalt.node_tree.nodes.get("Principled BSDF")
-    if bsdf:
-        C._set(bsdf, "Roughness", 0.22)
-        C._set(bsdf, "Metallic", 0.30)
+    # glTF cannot carry procedural node trees: a linked Base Color makes the
+    # exporter drop baseColorFactor and the runtime paints the tarmac white.
+    # Flat dark asphalt + wet metallic response instead (the shader adds the
+    # lamp pools and neon reflection at runtime).
+    asphalt = C.material("WetAsphalt", (0.020, 0.021, 0.026, 1),
+                         metallic=0.30, roughness=0.22)
     objs.append(C.box("Road", (ROAD_HALF * 2, 140.0, 0.2), loc=(0, 0, -0.1),
                       mat=asphalt, collection=col))
 
@@ -200,7 +199,7 @@ def street_lamp(col, x, y, side):
     pole = C.material("LampPole", (0.06, 0.06, 0.07, 1), metallic=0.9,
                       roughness=0.35)
     head = C.material("LampHead", (1.0, 0.95, 0.85, 1),
-                      emission=(1.0, 0.92, 0.78, 1), emission_strength=9.0)
+                      emission=(1.0, 0.92, 0.78, 1), emission_strength=3.4)
     objs = [C.cylinder(f"LampPole{y}", 0.075, 7.4, loc=(x, y, 3.7),
                        mat=pole, collection=col, verts=12)]
     objs.append(C.box(f"LampArm{y}", (1.5, 0.10, 0.10),
@@ -326,7 +325,7 @@ def cranes(col, x=52.0):
     steel = C.material("CraneSteel", (0.07, 0.05, 0.04, 1), metallic=0.7,
                        roughness=0.5)
     red = C.material("CraneRed", (1.0, 0.05, 0.02, 1),
-                     emission=(1.0, 0.06, 0.02, 1), emission_strength=14.0)
+                     emission=(1.0, 0.06, 0.02, 1), emission_strength=7.0)
     objs = []
     for i, cy in enumerate((-110, -70, -30, 10, 50, 90, 130)):
         base = 12.0

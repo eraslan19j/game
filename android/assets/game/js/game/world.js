@@ -22,6 +22,16 @@
       this.nextCurve = 6;
       this.targetCurve = 0;
       this.bg = { far: -1, street: -1 };
+      // the strip has to exist before the first reset(), otherwise the menu
+      // (which never calls reset) has no road to draw
+      this.seedTiles();
+    }
+
+    /* the strip must also cover a little road BEHIND the camera, otherwise the
+       bottom of the frame falls through to the clear colour */
+    seedTiles() {
+      this.tiles = [];
+      for (let i = 0; i < 8; i++) this.tiles.push({ z: -i * TILE, idx: i });
     }
 
     async load() {
@@ -44,8 +54,7 @@
       this.curveVel = 0;
       this.targetCurve = 0;
       this.nextCurve = 8;
-      this.tiles = [];
-      for (let i = 0; i < 7; i++) this.tiles.push({ z: -i * TILE, idx: i });
+      this.seedTiles();
       this.time = 0;
     }
 
@@ -88,7 +97,7 @@
       const g = this.game;
       const r = g.renderer;
       // far backdrop sits next to the player and never scrolls
-      if (g.meshes.envFar) r.drawMesh(g.meshes.envFar, 1);
+      if (g.meshes.envFar && !G.noFar) r.drawMesh(g.meshes.envFar, 1);
       // tiled street: each copy of the 100 m strip is shifted along Z
       const m = g.meshes.street;
       if (m) {

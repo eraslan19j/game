@@ -21,13 +21,13 @@
     tyreSmoke(x, z, intensity) {
       const c = this.game.palette.smoke;
       const k = Math.min(1, Math.max(0, intensity));
-      const n = k > 0.65 ? 2 : 1;
+      const n = 1;   // one sprite per emission step keeps the cloud readable
       for (let i = 0; i < n; i++) {
         this._spawn({
-          x: x + M.rand(-0.3, 0.3), y: 0.08, z: z + M.rand(-0.4, 0.4),
-          vx: M.rand(-1.2, 1.2), vy: M.rand(0.4, 1.2), vz: M.rand(0.8, 2.6),
-          life: M.rand(0.45, 0.9), max: 0.9, size: M.rand(0.22, 0.48),
-          grow: M.rand(1.0, 1.8), col: c, alpha: 0.16 * k + 0.04, kind: 'smoke'
+          x: x + M.rand(-0.35, 0.35), y: 0.55, z: z + M.rand(-0.5, 0.5),
+          vx: M.rand(-1.4, 1.4), vy: M.rand(0.6, 1.4), vz: M.rand(-0.3, 0.5),
+          life: M.rand(0.55, 0.95), max: 0.95, size: M.rand(0.9, 1.5),
+          grow: M.rand(1.6, 2.8), col: c, alpha: 0.85 * k + 0.25, kind: 'smoke'
         });
       }
     }
@@ -105,12 +105,20 @@
       const car = this.game.car;
       const ds = this.game.world.speed * dt;
       const wantDrift = this.game.state === 'race' && car.drift > 0.35 && car.speed > 14;
-      if (wantDrift) {
-        const n = Math.min(2, 1 + Math.floor(car.drift * 1.2));
-        for (let i = 0; i < n; i++) {
-          const side = Math.random() < 0.5 ? 1 : -1;
-          this.tyreSmoke(car.x + side * 0.85, -0.9 + Math.random() * 0.4, car.drift);
-        }
+      // fixed-rate emission: overlapping puffs from every frame pile up into
+      // an opaque white blob, so only ~20 puffs per second leave the tyres
+      this.smokeAcc = (this.smokeAcc || 0) + dt * (wantDrift ? 1 : 0.35);
+      const period = wantDrift ? 0.055 : 0.16;
+      // hard cap: more than ~14 live puffs stack into an opaque screen wash
+      let live = 0;
+      for (const q of this.parts) if (q.kind === 'smoke') live++;
+      while (this.smokeAcc > period) {
+        this.smokeAcc -= period;
+        if (!wantDrift && car.speed < 8) break;
+        if (live >= 13) break;
+        live++;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        this.tyreSmoke(car.x + side * 0.9, -0.9 + Math.random() * 0.5, wantDrift ? car.drift : 0.35);
       }
       if (car.offroad && car.speed > 6 && Math.random() < 0.5) {
         this.tyreSmoke(car.x, 0, 0.5);
@@ -121,7 +129,10 @@
         if (p.life <= 0) { this.parts.splice(i, 1); continue; }
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.z += p.vz * dt + ds;
+        // smoke stays with the car (the road itself is what moves); sparks,
+        // debris and flames scroll past with the tarmac
+        // smoke trails a little with the car, the rest scrolls with the road
+        p.z += p.vz * dt + (p.kind === 'smoke' ? 0 : ds);
         p.vy -= (p.kind === 'smoke' ? -0.6 : 9.5) * dt;
         if (p.kind === 'smoke') {
           p.size += (p.grow || 1) * dt;
@@ -141,19 +152,29 @@
       let drawn = 0;
       for (const p of order) {
         drawn++;
-        if (drawn > 90) break;   // cap fill cost on phones (worst case: heavy drift)
+        if (drawn > 40) break;   // cap fill cost on phones (worst case: heavy drift)
         const t = p.life / p.max;             // 1 -> 0 as the particle dies
-        let size = p.size * (p.kind === 'smoke' ? (1.5 - t * 0.5) : 1);
+        let size = p.size * (p.kind === 'smoke' ? (1.25 - t * 0.45) : 1);
         if (p.kind === 'spark') size *= Math.max(0.2, t);
         // skip puffs that would smear across the camera
-        // never let a puff sit between the car and the camera
-        if (p.kind === 'smoke' && p.z > 0.8) continue;
-        size = Math.min(size, 0.85);
-        const yaw = 0;   // sprites face the chase camera
+        // puffs rush towards the camera with the road: fade them out before
+        // they smear over the lens instead of popping out
+        let nearFade = 1;
+        if (p.kind === 'smoke') {
+          // puffs must stay behind the car: anything that reaches the camera
+          // plane would wash the whole screen out
+          if (p.z > 1.2) continue;
+          nearFade = 1 - M.clamp((p.z - 0.2) / 1.0, 0, 1);
+          if (nearFade <= 0.02) continue;
+        }
+        size = Math.min(size, 1.15);
+        // smoke lies flat on the tarmac (reads clearly from the chase cam and
+        // never smears across the lens); sparks/flames stay upright billboards
+        const yaw = 0;   // billboards face the chase camera
         const model = r.model(p.x, p.y, -p.z, yaw, 0, 0, size);
         // smoke fades in and out; sparks/flames just fade out
-        const fade = p.kind === 'smoke' ? Math.min(1, (1 - t) * 2.2) * t : t;
-        r.drawMesh(m, Math.max(0.02, Math.min(1, p.alpha * fade)), model, 0);
+        const fade = p.kind === 'smoke' ? Math.min(1, (1 - t) * 2.2) * t * 0.55 : t;
+        r.drawMesh(m, Math.max(0.02, Math.min(1, p.alpha * fade * nearFade)), model, 0);
       }
     }
   }

@@ -41,7 +41,9 @@
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 
   void main() {
+    // materials are double sided (glTF), so flip the normal towards the viewer
     vec3 N = normalize(vNrm);
+    if (dot(N, uCamPos - vPos) < 0.0) N = -N;
     vec3 V = normalize(uCamPos - vPos);
     vec3 L = normalize(uSunDir);
     float diff = max(dot(N, L), 0.0);
@@ -65,33 +67,60 @@
     envRefl += uNeonA * smoothstep(0.25, 0.0, abs(R.x)) * 0.35;
     envRefl += uNeonB * smoothstep(0.2, 0.0, abs(R.x - 0.35)) * 0.25;
 
+    // ground planes are wet tarmac: no sunset key glint, just a cool sheen
+    float isGround = N.y > 0.35 ? 1.0 : 0.0;
+    spec *= mix(1.0, 0.05, isGround);
+
     vec3 col = base * (ambient + uSunColor * diff);
     col += spec * uSunColor * (0.35 + metal * 1.5);
     // metals tint their reflections with the base colour (keeps the car blue,
     // not bronze, under the warm sunset light)
     vec3 tint = mix(vec3(1.0), normalize(base + vec3(1e-4)) * length(base) * 2.2, metal);
     vec3 envT = envRefl * clamp(tint, 0.0, 2.0);
-    col = mix(col, envT * mix(0.35, 1.15, metal), fres * mix(0.35, 0.9, metal) * (1.0 - rough * 0.65));
+    float envK = fres * mix(0.35, 0.9, metal) * (1.0 - rough * 0.65);
+    envK *= mix(1.0, 0.10, isGround);
+    col = mix(col, envT * mix(0.35, 1.15, metal), envK);
     col += envT * metal * 0.22 * (1.0 - rough);
 
     // headlight cone from the player's car
     vec3 toCar = vPos - uCarPos;
     float along = dot(toCar, uCarDir);
     float lat = length(toCar - uCarDir * along);
-    float cone = smoothstep(26.0, 2.0, along) * smoothstep(7.0 + along * 0.16, 0.0, lat) * step(0.0, along);
+    float cone = smoothstep(26.0, 2.0, along) * smoothstep(4.6 + along * 0.14, 0.0, lat) * step(0.0, along);
     // tight pool of light on the tarmac right in front of the car, not a flood at the lens
-    float pole = smoothstep(0.30, 0.05, lat / max(0.001, 2.2 + along * 0.10)) * smoothstep(1.0, 4.0, along) * smoothstep(30.0, 6.0, along);
-    float lampFlat = 1.0 - smoothstep(3.0, 9.0, along);
-    col += uHeadlight * (cone * 0.30 + pole * 0.55 + lampFlat * 0.10) *
+    float pole = smoothstep(0.60, 0.05, lat / max(0.001, 2.6 + along * 0.12)) * smoothstep(3.0, 7.0, along) * smoothstep(30.0, 6.0, along);
+    float lampFlat = 1.0 - smoothstep(2.0, 6.0, along);
+    col += uHeadlight * (cone * 0.10 + pole * 0.16 + lampFlat * 0.03) *
            vec3(0.50, 0.62, 0.85) * (0.35 + 0.65 * max(dot(N, -normalize(toCar)), 0.0));
 
     // emissive materials (neon, lights) - add a little twinkle
     float tw = 0.92 + 0.08 * sin(uTime * 9.0 + vPos.x * 3.0 + vPos.z * 2.0);
-    col += vEmi * tw * 0.55;
+    float emiE = max(max(vEmi.r, vEmi.g), vEmi.b);
+    col += vEmi * tw * (emiE > 3.0 ? 3.0 / emiE : 0.55);
+
+    // street-lamp pools: the wet tarmac has to pick up the warm sodium light,
+    // otherwise the road right under the camera reads as a black void
+    if (isGround > 0.5) {
+      // lamp heads ride at x = +-9.75, every 16 m, offset 2 / 8 per side
+      float lzL = abs(mod(vPos.z + 10.0, 16.0) - 8.0);
+      float lzR = abs(mod(vPos.z + 16.0, 16.0) - 8.0);
+      float ax = min(abs(vPos.x - 9.75), abs(vPos.x + 9.75));
+      float poolL = exp(-lzL * lzL * 0.10 - ax * ax * 0.14);
+      float poolR = exp(-lzR * lzR * 0.10 - ax * ax * 0.14);
+      vec3 lampC = vec3(1.0, 0.80, 0.55);
+      col += lampC * (poolL + poolR) * 0.32;
+      // tight wet-road streak running away from each lamp, plus a cool sky fill
+      float band = exp(-lzL * lzL * 0.020) + exp(-lzR * lzR * 0.020);
+      col += lampC * band * exp(-ax * ax * 0.030) * 0.07;
+      col += (uSkyColor * 1.7 + uNeonA * 0.09) * 0.16;
+    }
+
+    // keep the tarmac dark: highlights should sit on charcoal, not on grey
+    col *= mix(1.0, 0.55, isGround);
 
     // wet-road sheen along the camera ray
     float wet = smoothstep(0.4, 1.0, 1.0 - rough);
-    col += envRefl * wet * 0.10;
+    col += envRefl * wet * mix(0.10, 0.02, isGround);
 
     // height fog with city tint
     float dist = length(uCamPos - vPos);
@@ -323,8 +352,8 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
-      gl.enable(gl.CULL_FACE);
-      gl.cullFace(gl.BACK);
+      // every asset material is doubleSided; culling would drop the road's top face
+      gl.disable(gl.CULL_FACE);
       const p = this.sceneProg;
       gl.useProgram(p.p);
       gl.uniformMatrix4fv(p.u.uViewProj, false, camera.viewProj);

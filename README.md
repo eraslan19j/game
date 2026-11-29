@@ -8,7 +8,7 @@ WebGL2 üzerinde koşan ve **imzalı APK** olarak yayınlanan bir mobil sokak ya
 | 🎮 **Oyna (tarayıcı)** | `web/` klasörü — `node tools/webserve.js` ile açılır (canlı önizleme) |
 | 📱 **APK (Android 7.0+)** | [`dist/app/emirdrive-v1.0.0.apk`](dist/app/emirdrive-v1.0.0.apk) — v2 + v3 imzalı, 715 KB |
 | 🧱 **Blender projesi** | [`dist/carx_blender.blend`](dist/carx_blender.blend) + `blender/` (kod ile üretilir) |
-| 🖼️ **Görseller** | `art/shots/` (Blender + Cycles), `art/game/` (oyun içi ekran görüntüleri), `art/release/` (banner, ikon) |
+| 🖼️ **Görseller** | `art/shots/` (Blender + Cycles), `art/game/` (oyun içi ekran görüntüleri: menü, garaj, yarış, drift, nitro), `art/release/` (banner, ikon) |
 
 ---
 

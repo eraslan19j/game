@@ -224,6 +224,92 @@ class SoftGL {
 
     this.__st = this.__st || { tris: 0, drawn: 0, px: 0, behind: 0, culled: 0 };
     const hasModel = model && (model[0] !== 1 || model[5] !== 1 || model[10] !== 1 || model[12] || model[13] || model[14]);
+    /* rasterise one screen-space triangle (already near-clipped) */
+    const emitTri = (ta, tb, tc) => {
+      const t = [ta, tb, tc];
+      const scr = t.map((v) => {
+        const w = v.clip[3];
+        return [
+          vx + (v.clip[0] / w * 0.5 + 0.5) * vw,
+          vy + (1 - (v.clip[1] / w * 0.5 + 0.5)) * vh,
+          v.clip[2] / w,
+          1 / w
+        ];
+      });
+      const a = scr[0], b = scr[1], c = scr[2];
+      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (process.env.TRIDBG) { const ar = Math.abs(area); if (ar > 20000 && (this.__big = (this.__big || 0) + 1) <= 3) console.error('BIG', ar.toFixed(0), JSON.stringify(t.map(q => q.pos.map(n => +n.toFixed(2))))); }
+      if (!(Math.abs(area) >= 1e-9)) return;
+      if (this.state.cull && area < 0) { this.__st.culled++; return; }
+      const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
+      const maxX = Math.min(vw - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+      const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+      const maxY = Math.min(vh - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+      if (maxX < minX || maxY < minY) return;
+      const inv = 1 / area;
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+          const cx = px + 0.5, cy = py + 0.5;
+          const w0 = ((b[0] - cx) * (c[1] - cy) - (b[1] - cy) * (c[0] - cx)) * inv;
+          const w1 = ((c[0] - cx) * (a[1] - cy) - (c[1] - cy) * (a[0] - cx)) * inv;
+          const w2 = 1 - w0 - w1;
+          if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
+          const z = w0 * a[2] + w1 * b[2] + w2 * c[2];
+          const dOff = py * vw + px;
+          if (this.state.depthTest && z > depth[dOff] + 1e-7) continue;
+          // perspective-correct interpolation
+          const iw = w0 * a[3] + w1 * b[3] + w2 * c[3];
+          const l0 = w0 * a[3] / iw, l1 = w1 * b[3] / iw, l2 = w2 * c[3] / iw;
+          const P = [
+            t[0].pos[0] * l0 + t[1].pos[0] * l1 + t[2].pos[0] * l2,
+            t[0].pos[1] * l0 + t[1].pos[1] * l1 + t[2].pos[1] * l2,
+            t[0].pos[2] * l0 + t[1].pos[2] * l1 + t[2].pos[2] * l2
+          ];
+          const N = [
+            t[0].nrm[0] * l0 + t[1].nrm[0] * l1 + t[2].nrm[0] * l2,
+            t[0].nrm[1] * l0 + t[1].nrm[1] * l1 + t[2].nrm[1] * l2,
+            t[0].nrm[2] * l0 + t[1].nrm[2] * l1 + t[2].nrm[2] * l2
+          ];
+          let nl = Math.hypot(N[0], N[1], N[2]) || 1;
+          N[0] /= nl; N[1] /= nl; N[2] /= nl;
+          // double-sided shading: face the normal towards the camera
+          const toCam = [camPos[0] - P[0], camPos[1] - P[1], camPos[2] - P[2]];
+          if (N[0] * toCam[0] + N[1] * toCam[1] + N[2] * toCam[2] < 0) {
+            N[0] = -N[0]; N[1] = -N[1]; N[2] = -N[2];
+          }
+          const col = [
+            t[0].col[0] * l0 + t[1].col[0] * l1 + t[2].col[0] * l2,
+            t[0].col[1] * l0 + t[1].col[1] * l1 + t[2].col[1] * l2,
+            t[0].col[2] * l0 + t[1].col[2] * l1 + t[2].col[2] * l2,
+            t[0].col[3] * l0 + t[1].col[3] * l1 + t[2].col[3] * l2
+          ];
+          const emi = [
+            t[0].emi[0] * l0 + t[1].emi[0] * l1 + t[2].emi[0] * l2,
+            t[0].emi[1] * l0 + t[1].emi[1] * l1 + t[2].emi[1] * l2,
+            t[0].emi[2] * l0 + t[1].emi[2] * l1 + t[2].emi[2] * l2
+          ];
+          const metal = t[0].pr[0] * l0 + t[1].pr[0] * l1 + t[2].pr[0] * l2;
+          const rough = Math.max(0.04, t[0].pr[1] * l0 + t[1].pr[1] * l1 + t[2].pr[1] * l2);
+          const shaded = shadeScene({ P, N, col, emi, metal, rough, camPos, sunDir, sunColor, skyColor, groundColor, neonA, neonB, fogD, time, headlight, carPos, carDir });
+          const o = dOff * 4;
+          if (blend) {
+            const a4 = Math.max(0, Math.min(1, col[3] * meshAlpha));
+            color[o] = color[o] * (1 - a4) + shaded[0] * a4;
+            color[o + 1] = color[o + 1] * (1 - a4) + shaded[1] * a4;
+            color[o + 2] = color[o + 2] * (1 - a4) + shaded[2] * a4;
+            color[o + 3] = 1;
+          } else {
+            color[o] = shaded[0];
+            color[o + 1] = shaded[1];
+            color[o + 2] = shaded[2];
+            color[o + 3] = 1;
+          }
+          this.__st.px++;
+          if (this.state.depthMask) depth[dOff] = z;
+        }
+      }
+    };
+
     for (let i = 0; i + 2 < n; i += 3) {
       const base = i * 15;
       const tri = [];
@@ -252,83 +338,17 @@ class SoftGL {
         });
       }
       this.__st.tris++;
-      if (tri.some((v) => v.clip[3] <= 0.001)) { this.__st.behind++; continue; }
-      const scr = tri.map((v) => {
-        const w = v.clip[3];
-        return [
-          vx + (v.clip[0] / w * 0.5 + 0.5) * vw,
-          vy + (1 - (v.clip[1] / w * 0.5 + 0.5)) * vh,
-          v.clip[2] / w,
-          1 / w
-        ];
-      });
-      let [a, b, c] = scr;
-      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-      if (process.env.TRIDBG) { const ar = Math.abs(area); if (ar > 20000 && (this.__big = (this.__big || 0) + 1) <= 3) console.error('BIG', ar.toFixed(0), JSON.stringify(tri.map(t => t.pos.map(n => +n.toFixed(2)))), JSON.stringify(scr.map(q => q.map(n => +n.toFixed(0))))); }
-      if (Math.abs(area) < 1e-9) continue;
-      if (this.state.cull && area < 0) { this.__st.culled++; continue; }
-      const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
-      const maxX = Math.min(vw - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
-      const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
-      const maxY = Math.min(vh - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
-      if (maxX < minX || maxY < minY) continue;
-      const inv = 1 / area;
-      for (let py = minY; py <= maxY; py++) {
-        for (let px = minX; px <= maxX; px++) {
-          const cx = px + 0.5, cy = py + 0.5;
-          const w0 = ((b[0] - cx) * (c[1] - cy) - (b[1] - cy) * (c[0] - cx)) * inv;
-          const w1 = ((c[0] - cx) * (a[1] - cy) - (c[1] - cy) * (a[0] - cx)) * inv;
-          const w2 = 1 - w0 - w1;
-          if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
-          const z = w0 * a[2] + w1 * b[2] + w2 * c[2];
-          const dOff = py * vw + px;
-          if (this.state.depthTest && z > depth[dOff] + 1e-7) continue;
-          // perspective-correct interpolation
-          const iw = w0 * a[3] + w1 * b[3] + w2 * c[3];
-          const l0 = w0 * a[3] / iw, l1 = w1 * b[3] / iw, l2 = w2 * c[3] / iw;
-          const P = [
-            tri[0].pos[0] * l0 + tri[1].pos[0] * l1 + tri[2].pos[0] * l2,
-            tri[0].pos[1] * l0 + tri[1].pos[1] * l1 + tri[2].pos[1] * l2,
-            tri[0].pos[2] * l0 + tri[1].pos[2] * l1 + tri[2].pos[2] * l2
-          ];
-          const N = [
-            tri[0].nrm[0] * l0 + tri[1].nrm[0] * l1 + tri[2].nrm[0] * l2,
-            tri[0].nrm[1] * l0 + tri[1].nrm[1] * l1 + tri[2].nrm[1] * l2,
-            tri[0].nrm[2] * l0 + tri[1].nrm[2] * l1 + tri[2].nrm[2] * l2
-          ];
-          const nl = Math.hypot(N[0], N[1], N[2]) || 1;
-          N[0] /= nl; N[1] /= nl; N[2] /= nl;
-          const col = [
-            tri[0].col[0] * l0 + tri[1].col[0] * l1 + tri[2].col[0] * l2,
-            tri[0].col[1] * l0 + tri[1].col[1] * l1 + tri[2].col[1] * l2,
-            tri[0].col[2] * l0 + tri[1].col[2] * l1 + tri[2].col[2] * l2,
-            tri[0].col[3] * l0 + tri[1].col[3] * l1 + tri[2].col[3] * l2
-          ];
-          const emi = [
-            tri[0].emi[0] * l0 + tri[1].emi[0] * l1 + tri[2].emi[0] * l2,
-            tri[0].emi[1] * l0 + tri[1].emi[1] * l1 + tri[2].emi[1] * l2,
-            tri[0].emi[2] * l0 + tri[1].emi[2] * l1 + tri[2].emi[2] * l2
-          ];
-          const metal = tri[0].pr[0] * l0 + tri[1].pr[0] * l1 + tri[2].pr[0] * l2;
-          const rough = Math.max(0.04, tri[0].pr[1] * l0 + tri[1].pr[1] * l1 + tri[2].pr[1] * l2);
-          const shaded = shadeScene({ P, N, col, emi, metal, rough, camPos, sunDir, sunColor, skyColor, groundColor, neonA, neonB, fogD, time, headlight, carPos, carDir });
-          const o = dOff * 4;
-          if (blend) {
-            const a4 = Math.max(0, Math.min(1, col[3] * meshAlpha));
-            color[o] = color[o] * (1 - a4) + shaded[0] * a4;
-            color[o + 1] = color[o + 1] * (1 - a4) + shaded[1] * a4;
-            color[o + 2] = color[o + 2] * (1 - a4) + shaded[2] * a4;
-            color[o + 3] = 1;
-          } else {
-            color[o] = shaded[0];
-            color[o + 1] = shaded[1];
-            color[o + 2] = shaded[2];
-            color[o + 3] = 1;
-          }
-          this.__st.px++;
-          if (this.state.depthMask) depth[dOff] = z;
-        }
+      // near-plane clipping (w > EPS) like the real pipeline: a road quad that
+      // runs behind the camera must still be drawn up to the cut, not dropped
+      let poly = tri;
+      if (tri.some((v) => v.clip[3] <= NEAR_W)) {
+        if (tri.every((v) => v.clip[3] <= NEAR_W)) { this.__st.behind++; continue; }
+        poly = clipNear(tri, NEAR_W);
+        if (poly.length < 3) { this.__st.behind++; continue; }
+        for (let t = 1; t + 1 < poly.length; t++) emitTri(poly[0], poly[t], poly[t + 1]);
+        continue;
       }
+      emitTri(tri[0], tri[1], tri[2]);
     }
   }
 
@@ -445,6 +465,31 @@ function aces(c) {
 function toSRGB(c) {
   return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(Math.max(0, c), 1 / 2.4) - 0.055;
 }
+const NEAR_W = 0.05;
+
+/* clip a triangle against the w = NEAR_W plane, returning a polygon (Sutherland-Hodgman) */
+function clipNear(t, eps) {
+  const out = [];
+  for (let i = 0; i < t.length; i++) {
+    const cur = t[i], nxt = t[(i + 1) % t.length];
+    const dc = cur.clip[3] - eps, dn = nxt.clip[3] - eps;
+    if (dc >= 0) out.push(cur);
+    if ((dc >= 0) !== (dn >= 0)) {
+      const k = dc / (dc - dn);
+      const mixArr = (p, q) => p.map((v, j) => v + (q[j] - v) * k);
+      out.push({
+        clip: mixArr(cur.clip, nxt.clip),
+        pos: mixArr(cur.pos, nxt.pos),
+        nrm: mixArr(cur.nrm, nxt.nrm),
+        col: mixArr(cur.col, nxt.col),
+        emi: mixArr(cur.emi, nxt.emi),
+        pr: mixArr(cur.pr, nxt.pr)
+      });
+    }
+  }
+  return out;
+}
+
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 
@@ -464,7 +509,9 @@ function shadeScene(p) {
   const metal = Math.max(0, Math.min(1, p.metal));
   const rough = Math.max(0.04, Math.min(1, p.rough));
   const H = norm([L[0] + V[0], L[1] + V[1], L[2] + V[2]]);
-  const spec = Math.pow(Math.max(dot(N, H), 0), 8 + 212 * (1 - rough));
+  const isGround = N[1] > 0.35;
+  let spec = Math.pow(Math.max(dot(N, H), 0), 8 + 212 * (1 - rough));
+  if (isGround) spec *= 0.05;
   const fres = Math.pow(1 - Math.max(dot(N, V), 0), 4);
   // reflection vector
   const dnv = dot(N, V);
@@ -488,7 +535,11 @@ function shadeScene(p) {
     return Math.min(2, Math.max(0, t)) * metal + (1 - metal);
   });
   const envT = [env[0] * tint[0], env[1] * tint[1], env[2] * tint[2]];
-  const mixK = fres * (0.35 + 0.55 * metal) * (1 - rough * 0.65);
+  let mixK = fres * (0.35 + 0.55 * metal) * (1 - rough * 0.65);
+  // ground planes: the pseudo-sunset reflection turns the tarmac into a pale
+  // sand slab, so flatten it and let the neon city tint the wet road instead
+  const groundK = isGround ? 1 : 0;
+  if (groundK) mixK *= 0.10;
   r = r * (1 - mixK) + envT[0] * mixK + envT[0] * metal * 0.22 * (1 - rough);
   g = g * (1 - mixK) + envT[1] * mixK + envT[1] * metal * 0.22 * (1 - rough);
   b = b * (1 - mixK) + envT[2] * mixK + envT[2] * metal * 0.22 * (1 - rough);
@@ -496,21 +547,38 @@ function shadeScene(p) {
   const toCar = [p.P[0] - p.carPos[0], p.P[1] - p.carPos[1], p.P[2] - p.carPos[2]];
   const along = dot(toCar, p.carDir);
   const lat = Math.hypot(toCar[0] - p.carDir[0] * along, toCar[1] - p.carDir[1] * along, toCar[2] - p.carDir[2] * along);
-  const cone = smoothstep(26, 2, along) * smoothstep(7 + along * 0.16, 0, lat) * (along >= 0 ? 1 : 0);
-  const pole = smoothstep(0.30, 0.05, lat / Math.max(0.001, 2.2 + along * 0.10)) *
-    smoothstep(1, 4, along) * smoothstep(30, 6, along);
-  const lampFlat = 1 - smoothstep(3, 9, along);
+  const cone = smoothstep(26, 2, along) * smoothstep(4.6 + along * 0.14, 0, lat) * (along >= 0 ? 1 : 0);
+  const pole = smoothstep(0.60, 0.05, lat / Math.max(0.001, 2.6 + along * 0.12)) *
+    smoothstep(3, 7, along) * smoothstep(30, 6, along);
+  const lampFlat = 1 - smoothstep(2, 6, along);
   if (cone > 0 || pole > 0) {
     const tl = Math.hypot(toCar[0], toCar[1], toCar[2]) || 1;
     const ndl = Math.max(0, -(N[0] * toCar[0] + N[1] * toCar[1] + N[2] * toCar[2]) / tl);
-    const k = p.headlight * (cone * 0.30 + pole * 0.55 + lampFlat * 0.10) * (0.35 + 0.65 * ndl);
+    const k = p.headlight * (cone * 0.10 + pole * 0.16 + lampFlat * 0.03) * (0.35 + 0.65 * ndl);
     r += k * 0.50; g += k * 0.62; b += k * 0.85;
   }
   // emissive
   const tw = 0.92 + 0.08 * Math.sin(p.time * 9 + p.P[0] * 3 + p.P[2] * 2);
-  r += p.emi[0] * tw; g += p.emi[1] * tw; b += p.emi[2] * tw;
+  const emiE = Math.max(p.emi[0], p.emi[1], p.emi[2]);
+  const emiK = emiE > 3 ? 3 / emiE : 1;
+  r += p.emi[0] * tw * emiK; g += p.emi[1] * tw * emiK; b += p.emi[2] * tw * emiK;
+  if (groundK) {
+    const mod16 = (v) => ((v % 16) + 16) % 16;
+    const dz = (o) => Math.abs(mod16(p.P[2] + o) - 8);
+    const lzL = dz(10), lzR = dz(16);
+    const ax = Math.min(Math.abs(p.P[0] - 9.75), Math.abs(p.P[0] + 9.75));
+    const poolL = Math.exp(-lzL * lzL * 0.10 - ax * ax * 0.14);
+    const poolR = Math.exp(-lzR * lzR * 0.10 - ax * ax * 0.14);
+    const lamp = (poolL + poolR) * 0.32;
+    const band = (Math.exp(-lzL * lzL * 0.020) + Math.exp(-lzR * lzR * 0.020)) *
+      Math.exp(-ax * ax * 0.030) * 0.07;
+    r += 1.00 * (lamp + band) + (p.skyColor[0] * 1.7 + p.neonA[0] * 0.09) * 0.16;
+    g += 0.80 * (lamp + band) + (p.skyColor[1] * 1.7 + p.neonA[1] * 0.09) * 0.16;
+    b += 0.55 * (lamp + band) + (p.skyColor[2] * 1.7 + p.neonA[2] * 0.09) * 0.16;
+  }
+  if (groundK) { r *= 0.55; g *= 0.55; b *= 0.55; }
   // wet sheen
-  const wet = smoothstep(0.4, 1.0, 1 - rough) * 0.10;
+  const wet = smoothstep(0.4, 1.0, 1 - rough) * (groundK ? 0.02 : 0.10);
   r += envT[0] * wet; g += envT[1] * wet; b += envT[2] * wet;
   // fog
   const dist = Math.hypot(p.camPos[0] - p.P[0], p.camPos[1] - p.P[1], p.camPos[2] - p.P[2]);

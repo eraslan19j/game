@@ -25,6 +25,20 @@ yarışı.
   lastik cızırtısı, çarpma, nitro, onarım, arayüz sesleri (harici ses dosyası yok).
 - **Fren**: aşağı ok ya da ekranın alt ortasına basılı tutma.
 - **Yeni rekor** bildirimi.
+- **Gece asfaltı düzeltmesi**: sokak döşemelerinde `WetAsphalt` malzemesinin
+  `baseColorFactor`'ı glTF'e hiç yazılmıyordu (prosedürel node ağacı export
+  edilemiyor) → yol beyaz/kum rengine kaçıyordu. Malzeme düz koyu asfalt olarak
+  yeniden üretildi; gölgelendiriciye ıslak asfalt için spekülar bastırma,
+  sokak lambası ışık havuzları ve çift yönlü (double-sided) normal düzeltmesi
+  eklendi.
+- **Yolun kameraya yakın kısmı** artık çiziliyor: sahne geçişinde arka yüz
+  ayıklaması kapatıldı (tüm varlık malzemeleri `doubleSided`), böylece kameranın
+  arkasına taşan yol üçgenleri kaybolmuyor.
+- **Menü ekranı**: sokak/binalar görünür (döşemeler artık `reset()` beklemeden
+  oluşturuluyor), sol sütunda başlık + skor + düğmeler, araç sağda.
+- **Başsız test rasterleştiricisi** gerçek boru hattına yaklaştırıldı: yakın
+  düzlem kırpması, kare izolasyonu, gradyan alfa birikimi, gerçek gradient
+  örneklemesi ve çift yönlü aydınlatma.
 - **İmzalı APK** (v2 + v3), tamamen çevrimdışı, internet izni yok.
 
 ### Kurulum

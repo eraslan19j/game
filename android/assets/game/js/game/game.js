@@ -5,6 +5,7 @@
 
   const SAVE_KEY = 'emirdrive.save.v1';
 
+
   const UPGRADES = [
     { id: 'engine', name: 'MOTOR / TURBO', cost: 1200, desc: 'daha yüksek son hız' },
     { id: 'grip', name: 'YARIŞ LASTİĞİ', cost: 900, desc: 'daha iyi yol tutuş' },
@@ -460,15 +461,21 @@
       const car = g.car;
       const mode = g.state;
       let targetX, targetY, targetZ, lookX, lookY, lookZ, fovT;
-      if (mode === 'menu' || mode === 'garage') {
+      if (mode === 'garage') {
+        // static three-quarter showroom shot, car sits right of the panel
+        targetX = car.x + 6.0; targetY = 2.30; targetZ = -7.4;
+        lookX = car.x + 2.2; lookY = 0.80; lookZ = -0.4;
+        fovT = 44 * Math.PI / 180;
+      } else if (mode === 'menu') {
         // slow orbit hero shot of the car
         const t = g.time * 0.35;
-        const r = mode === 'garage' ? 5.6 : 6.8;
+        const r = 6.8;
         targetX = car.x + Math.sin(t) * r;
-        targetY = mode === 'garage' ? 1.9 : 2.4;
+        targetY = 3.0;
         targetZ = -1.0 + Math.cos(t) * r * 0.85;
-        lookX = car.x; lookY = 0.85; lookZ = -1.4;
-        fovT = (mode === 'garage' ? 46 : 52) * Math.PI / 180;
+        // keep the car in the right third so the left-hand menu panel stays clear
+        lookX = car.x + 3.0; lookY = 0.95; lookZ = -2.6;
+        fovT = 58 * Math.PI / 180;
       } else {
         const speedK = M.clamp(car.speed / 70, 0, 1);
         targetX = car.x - Math.sin(car.yaw) * 2.4;
@@ -507,19 +514,22 @@
 
     uniforms(game) {
       const car = game.car;
-      const menu = game.state === 'menu' || game.state === 'garage';
+      const garage = game.state === 'garage';
+      const menu = game.state === 'menu' || garage;
       return {
         viewProj: this.viewProj,
         pos: new Float32Array(this.eye),
-        sunDir: new Float32Array([-0.62, 0.20, -0.75]),
-        sunColor: new Float32Array([0.95, 0.46, 0.24]),
-        skyColor: new Float32Array([0.030, 0.044, 0.090]),
+        sunDir: new Float32Array(garage ? [0.30, 0.72, 0.62] : [-0.62, 0.20, -0.75]),
+        // (duplicates below document the shared defaults; the per-mode values win)
         groundColor: new Float32Array([0.014, 0.012, 0.016]),
-        neonA: new Float32Array([0.42, 0.06, 0.62]),
         neonB: new Float32Array([0.03, 0.34, 0.62]),
         fog: 0.0092,
         time: game.time,
-        headlight: menu ? 0.15 : 1.0,
+        headlight: garage ? 0.0 : (menu ? 0.55 : 1.0),
+        // the menu doubles as a showroom: brighter key light and headlights on
+        sunColor: new Float32Array(garage ? [3.10, 2.15, 1.55] : (menu ? [1.35, 0.72, 0.42] : [0.95, 0.46, 0.24])),
+        skyColor: new Float32Array(garage ? [0.30, 0.34, 0.48] : (menu ? [0.055, 0.075, 0.14] : [0.030, 0.044, 0.090])),
+        neonA: new Float32Array(garage ? [0.80, 0.22, 1.05] : (menu ? [0.55, 0.10, 0.80] : [0.42, 0.06, 0.62])),
         carPos: new Float32Array([car.x, 0.75, -1.0]),
         carDir: new Float32Array([-Math.sin(car.yaw) * 0.0, -0.06, -1.0])
       };
