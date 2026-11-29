@@ -19,7 +19,12 @@ yarışı.
   onarım paketleri; lane değiştiren rakip AI.
 - **Skor sistemi**: hız + drift kombo çarpanı; kredi kazanımı.
 - **Tuning garajı**: motor, lastik, zırh, nitro yükseltmeleri kalıcı kaydedilir.
-- **Mobil HUD**: dokunmatik pedler, DRIFT/TURBO düğmeleri, hız göstergesi.
+- **Mobil HUD**: dokunmatik pedler, DRIFT/TURBO düğmeleri, hız göstergesi,
+  ses aç/kapat ve duraklat düğmeleri, "NASIL OYNANIR" paneli.
+- **Ses**: tamamen prosedürel WebAudio motoru — devir/sürat ile değişen motor sesi,
+  lastik cızırtısı, çarpma, nitro, onarım, arayüz sesleri (harici ses dosyası yok).
+- **Fren**: aşağı ok ya da ekranın alt ortasına basılı tutma.
+- **Yeni rekor** bildirimi.
 - **İmzalı APK** (v2 + v3), tamamen çevrimdışı, internet izni yok.
 
 ### Kurulum

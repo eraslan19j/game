@@ -8,6 +8,7 @@
       this.game = game;
       this.parts = [];
       this.max = 260;
+      this.smokeBudget = 3;   // overall smoke density, tuned for readability
     }
 
     reset() { this.parts.length = 0; }
@@ -19,12 +20,14 @@
 
     tyreSmoke(x, z, intensity) {
       const c = this.game.palette.smoke;
-      for (let i = 0; i < 2; i++) {
+      const k = Math.min(1, Math.max(0, intensity));
+      const n = k > 0.65 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
         this._spawn({
-          x: x + M.rand(-0.4, 0.4), y: 0.12, z: z + M.rand(-0.6, 0.6),
-          vx: M.rand(-1.6, 1.6), vy: M.rand(0.4, 1.6), vz: M.rand(-1, 1),
-          life: M.rand(0.7, 1.5), max: 1.5, size: M.rand(0.5, 1.2),
-          grow: M.rand(2.2, 4.0), col: c, alpha: 0.55 * intensity, kind: 'smoke'
+          x: x + M.rand(-0.3, 0.3), y: 0.08, z: z + M.rand(-0.4, 0.4),
+          vx: M.rand(-1.2, 1.2), vy: M.rand(0.4, 1.2), vz: M.rand(0.8, 2.6),
+          life: M.rand(0.45, 0.9), max: 0.9, size: M.rand(0.22, 0.48),
+          grow: M.rand(1.0, 1.8), col: c, alpha: 0.16 * k + 0.04, kind: 'smoke'
         });
       }
     }
@@ -103,7 +106,7 @@
       const ds = this.game.world.speed * dt;
       const wantDrift = this.game.state === 'race' && car.drift > 0.35 && car.speed > 14;
       if (wantDrift) {
-        const n = Math.min(3, 1 + Math.floor(car.drift * 2));
+        const n = Math.min(2, 1 + Math.floor(car.drift * 1.2));
         for (let i = 0; i < n; i++) {
           const side = Math.random() < 0.5 ? 1 : -1;
           this.tyreSmoke(car.x + side * 0.85, -0.9 + Math.random() * 0.4, car.drift);
@@ -133,14 +136,24 @@
       const g = this.game;
       const m = g.meshes.particle;
       if (!m) return;
-      for (const p of this.parts) {
-        const t = p.life / p.max;
-        let size = p.size * (p.kind === 'smoke' ? (1.6 - t * 0.6) : 1);
+      // smoke first (behind), then the bright bits
+      const order = this.parts.slice().sort((a, b) => (a.kind === 'smoke' ? 0 : 1) - (b.kind === 'smoke' ? 0 : 1));
+      let drawn = 0;
+      for (const p of order) {
+        drawn++;
+        if (drawn > 90) break;   // cap fill cost on phones (worst case: heavy drift)
+        const t = p.life / p.max;             // 1 -> 0 as the particle dies
+        let size = p.size * (p.kind === 'smoke' ? (1.5 - t * 0.5) : 1);
         if (p.kind === 'spark') size *= Math.max(0.2, t);
-        const yaw = (p.x * 3 + p.z) * 0.5;
+        // skip puffs that would smear across the camera
+        // never let a puff sit between the car and the camera
+        if (p.kind === 'smoke' && p.z > 0.8) continue;
+        size = Math.min(size, 0.85);
+        const yaw = 0;   // sprites face the chase camera
         const model = r.model(p.x, p.y, -p.z, yaw, 0, 0, size);
-        // fade out via alpha blending
-        r.drawMesh(m, Math.max(0.05, Math.min(1, p.alpha * (p.kind === 'smoke' ? t : 1))), model, 0);
+        // smoke fades in and out; sparks/flames just fade out
+        const fade = p.kind === 'smoke' ? Math.min(1, (1 - t) * 2.2) * t : t;
+        r.drawMesh(m, Math.max(0.02, Math.min(1, p.alpha * fade)), model, 0);
       }
     }
   }

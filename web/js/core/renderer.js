@@ -35,6 +35,7 @@
   uniform float uHeadlight;  // 0..1 how much the headlight cone lights things
   uniform vec3 uCarPos;
   uniform vec3 uCarDir;
+  uniform float uAlpha;   // per-mesh opacity for particles
   out vec4 outColor;
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -78,7 +79,11 @@
     float along = dot(toCar, uCarDir);
     float lat = length(toCar - uCarDir * along);
     float cone = smoothstep(26.0, 2.0, along) * smoothstep(7.0 + along * 0.16, 0.0, lat) * step(0.0, along);
-    col += uHeadlight * cone * vec3(0.55, 0.65, 0.85) * (0.35 + 0.65 * max(dot(N, -normalize(toCar)), 0.0));
+    // tight pool of light on the tarmac right in front of the car, not a flood at the lens
+    float pole = smoothstep(0.30, 0.05, lat / max(0.001, 2.2 + along * 0.10)) * smoothstep(1.0, 4.0, along) * smoothstep(30.0, 6.0, along);
+    float lampFlat = 1.0 - smoothstep(3.0, 9.0, along);
+    col += uHeadlight * (cone * 0.30 + pole * 0.55 + lampFlat * 0.10) *
+           vec3(0.50, 0.62, 0.85) * (0.35 + 0.65 * max(dot(N, -normalize(toCar)), 0.0));
 
     // emissive materials (neon, lights) - add a little twinkle
     float tw = 0.92 + 0.08 * sin(uTime * 9.0 + vPos.x * 3.0 + vPos.z * 2.0);
@@ -94,7 +99,7 @@
     vec3 fogCol = mix(uSkyColor, uNeonA * 0.6, 0.25);
     col = mix(col, fogCol, clamp(fog, 0.0, 0.92));
 
-    outColor = vec4(col, vCol.a);
+    outColor = vec4(col, vCol.a * uAlpha);
   }`;
 
   const QUAD_VS = `#version 300 es
@@ -352,15 +357,21 @@
       this._modelDirty = !!model;
       this._offsetDirty = !!offset;
       gl.bindVertexArray(mesh.vao);
-      if (alpha && alpha < 1) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.depthMask(false);
+      if (alpha !== undefined && alpha !== null) {
+        gl.uniform1f(u.uAlpha, Math.max(0, Math.min(1, alpha)));
+        if (alpha < 1) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+        }
       }
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
-      if (alpha && alpha < 1) {
-        gl.disable(gl.BLEND);
-        gl.depthMask(true);
+      if (alpha !== undefined && alpha !== null) {
+        gl.uniform1f(u.uAlpha, 1.0);
+        if (alpha < 1) {
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+        }
       }
       this.stats.draws++;
       this.stats.tris += mesh.count / 3;
@@ -400,7 +411,7 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, t.sceneTex);
       gl.uniform1i(this.brightProg.u.uTex, 0);
-      gl.uniform1f(this.brightProg.u.uThreshold, 0.85);
+      gl.uniform1f(this.brightProg.u.uThreshold, 1.15);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // separarable blur, two passes x2
       gl.useProgram(this.blurProg.p);

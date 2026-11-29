@@ -643,8 +643,13 @@ for (let t = 0; t <= SECONDS + 0.001; t += SHOT_EVERY) shotTimes.push(t);
 
 let frame = 0;
 const ACTIONS = (arg('act', '') || '').split(',').filter(Boolean).map((a) => {
-  const [t, id] = a.split(':');
-  return { t: parseFloat(t), id: id || 'menuStart' };
+  const parts = a.split(':');
+  const t = parseFloat(parts[0]);
+  if (parts[1] === 'press') {
+    const [k, v] = (parts[2] || '').split('=');
+    return { t, press: k, value: v !== '0' };
+  }
+  return { t, id: parts[1] || 'menuStart' };
 });
 const SHOT_NAMES = (arg('names', '') || '').split(',').filter(Boolean);
 const dt = 1 / 60;
@@ -698,7 +703,10 @@ if (process.env.DEBUG) {
   console.error('MESHES', JSON.stringify(info));
 }
 for (const t of shotTimes) {
-  for (const a of ACTIONS) if (!a.done && t >= a.t) { a.done = true; G.Test.act(a.id); }
+  for (const a of ACTIONS) if (!a.done && t >= a.t) {
+    a.done = true;
+    if (a.press) G.Test.press(a.press, a.value); else G.Test.act(a.id);
+  }
   step(Math.max(0, t - last));
   last = t;
   G.Test.renderOnce();

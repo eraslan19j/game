@@ -212,6 +212,7 @@ class SoftGL {
     const carPos = U('uCarPos', [0, 0, 0]);
     const carDir = U('uCarDir', [1, 0, 0]);
     const blend = this.state.blend;
+    const meshAlpha = U('uAlpha', 1);
 
     const project = (x, y, z) => {
       const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
@@ -313,7 +314,7 @@ class SoftGL {
           const shaded = shadeScene({ P, N, col, emi, metal, rough, camPos, sunDir, sunColor, skyColor, groundColor, neonA, neonB, fogD, time, headlight, carPos, carDir });
           const o = dOff * 4;
           if (blend) {
-            const a4 = col[3];
+            const a4 = Math.max(0, Math.min(1, col[3] * meshAlpha));
             color[o] = color[o] * (1 - a4) + shaded[0] * a4;
             color[o + 1] = color[o + 1] * (1 - a4) + shaded[1] * a4;
             color[o + 2] = color[o + 2] * (1 - a4) + shaded[2] * a4;
@@ -496,11 +497,14 @@ function shadeScene(p) {
   const along = dot(toCar, p.carDir);
   const lat = Math.hypot(toCar[0] - p.carDir[0] * along, toCar[1] - p.carDir[1] * along, toCar[2] - p.carDir[2] * along);
   const cone = smoothstep(26, 2, along) * smoothstep(7 + along * 0.16, 0, lat) * (along >= 0 ? 1 : 0);
-  if (cone > 0) {
+  const pole = smoothstep(0.30, 0.05, lat / Math.max(0.001, 2.2 + along * 0.10)) *
+    smoothstep(1, 4, along) * smoothstep(30, 6, along);
+  const lampFlat = 1 - smoothstep(3, 9, along);
+  if (cone > 0 || pole > 0) {
     const tl = Math.hypot(toCar[0], toCar[1], toCar[2]) || 1;
     const ndl = Math.max(0, -(N[0] * toCar[0] + N[1] * toCar[1] + N[2] * toCar[2]) / tl);
-    const k = p.headlight * cone * (0.35 + 0.65 * ndl);
-    r += k * 0.55; g += k * 0.65; b += k * 0.85;
+    const k = p.headlight * (cone * 0.30 + pole * 0.55 + lampFlat * 0.10) * (0.35 + 0.65 * ndl);
+    r += k * 0.50; g += k * 0.62; b += k * 0.85;
   }
   // emissive
   const tw = 0.92 + 0.08 * Math.sin(p.time * 9 + p.P[0] * 3 + p.P[2] * 2);

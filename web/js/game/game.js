@@ -26,7 +26,7 @@
       this.difficulty = 0;
       this.flash = 0;
       this.palette = {
-        smoke: [0.68, 0.72, 0.80],
+        smoke: [0.34, 0.37, 0.43],
         dust: [0.35, 0.33, 0.30]
       };
       this.save = { best: { score: 0, distance: 0, rank: 'ROOKIE' }, coins: 0, upgrades: {}, carName: 'SUPERSPEED GT', bought: true };
@@ -390,7 +390,8 @@
         time: this.time,
         damage: this.state === 'over' ? 0.9 : (1 - this.car.hp / 100) * 0.75 + this.hud.damageFlash * 0.4,
         speedBlur: this.state === 'race' ? M.clamp((this.car.speed - 30) / 60, 0, 1) : 0,
-        flash: this.hud.damageFlash * 0.55
+        flash: this.hud.damageFlash * 0.55,
+        particles: this.fx.count
       });
     }
 
@@ -563,9 +564,13 @@
       g.hud.draw(1 / 60);
     },
     act(id) { G.instance.onAction(id); },
+    press(key, val) { if (G.instance.input) G.instance.input[key] = !!val; },
     state() {
       const g = G.instance;
       return {
+        particles: g.fx ? g.fx.parts.length : 0,
+        hp: g.car ? Math.round(g.car.hp) : 0,
+        bloom: g.renderer ? (g.renderer.stats.bloom || 0) : 0,
         screen: g.state,
         speed: g.car.speed,
         score: g.score,
