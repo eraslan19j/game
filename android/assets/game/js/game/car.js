@@ -133,6 +133,7 @@
       this.game.fx.impact();
       this.game.hud.flashDamage();
       if (navigator.vibrate) navigator.vibrate(60);
+      if (G.Sound) G.Sound.impact(Math.min(1, amount / 30));
       if (this.hp <= 0) this.game.gameOver();
     }
 

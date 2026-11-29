@@ -481,6 +481,40 @@ const documentStub = {
   exitFullscreen() {}
 };
 
+/* ------------------------------------------------------- fake WebAudio ---- */
+class FakeParam {
+  constructor(v) { this.value = v; }
+  setValueAtTime(v) { this.value = v; return this; }
+  exponentialRampToValueAtTime(v) { this.value = v; return this; }
+  linearRampToValueAtTime(v) { this.value = v; return this; }
+  setTargetAtTime(v) { this.value = v; return this; }
+  cancelScheduledValues() { return this; }
+}
+class FakeNode {
+  constructor() {
+    this.gain = new FakeParam(1); this.frequency = new FakeParam(440);
+    this.Q = new FakeParam(1); this.detune = new FakeParam(0);
+    this.type = 'sine'; this.buffer = null; this.loop = false;
+  }
+  connect() { return this; }
+  disconnect() { return this; }
+  start() {} stop() {}
+}
+class FakeAudioContext {
+  constructor() {
+    this.sampleRate = 44100; this.currentTime = 0;
+    this.state = 'running'; this.destination = new FakeNode();
+  }
+  createGain() { return new FakeNode(); }
+  createBiquadFilter() { return new FakeNode(); }
+  createOscillator() { return new FakeNode(); }
+  createBufferSource() { return new FakeNode(); }
+  createDynamicsCompressor() { return new FakeNode(); }
+  createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+  resume() { return Promise.resolve(); }
+  suspend() { return Promise.resolve(); }
+}
+
 const windowStub = {
   innerWidth: W,
   innerHeight: H,
@@ -502,7 +536,8 @@ const windowStub = {
   },
   console,
   Math, Date, JSON, Object, Array, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Int16Array, Int8Array, DataView, ArrayBuffer, Promise, Error, TextDecoder, isNaN, parseInt, parseFloat, Number, String, Boolean, Map, Set, Symbol,
-  alert() {}, fullscreenElement: null
+  alert() {}, fullscreenElement: null,
+  AudioContext: FakeAudioContext, webkitAudioContext: FakeAudioContext
 };
 windowStub.window = windowStub;
 windowStub.self = windowStub;
@@ -558,6 +593,7 @@ const files = [
   'game/js/core/math.js',
   'game/js/core/gltf.js',
   'game/js/core/renderer.js',
+  'game/js/core/audio.js',
   'game/js/game/meshgen.js',
   'game/js/game/world.js',
   'game/js/game/car.js',

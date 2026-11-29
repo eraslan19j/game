@@ -215,6 +215,7 @@
     }
 
     onAction(id) {
+      if (G.Sound) { G.Sound.resume(); G.Sound.ui(); }
       this.hud.pressed[id] = true;
       setTimeout(() => { this.hud.pressed[id] = false; }, 160);
       if (id === 'menuStart' && this.state === 'menu') this.startRace();
@@ -222,8 +223,14 @@
       else if (id === 'restart' && (this.state === 'paused' || this.state === 'over')) this.startRace();
       else if (id === 'garage') this.state = this.state === 'garage' ? 'race' : 'garage';
       else if (id === 'shop' && this.state === 'menu') this.state = 'garage';
+      else if (id === 'help' && this.state === 'menu') { this.state = 'help'; G.Sound && G.Sound.ui(); }
+      else if (id === 'close' && this.state === 'help') this.state = 'menu';
       else if (id === 'close' && this.state === 'garage') this.state = (this._wasRace ? 'race' : 'menu');
       else if (id === 'pause' && this.state === 'race') this.togglePause();
+      else if (id === 'mute') {
+        const m = G.Sound ? G.Sound.toggleMute() : false;
+        this.hud.toast(m ? 'SES KAPALI' : 'SES AÇIK', '#39e6ff');
+      }
     }
 
     togglePause() {
@@ -262,6 +269,7 @@
       this.comboTimer = 0;
       this.difficulty = 0;
       this.elapsed = 0;
+      this._bestBeaten = false;
       this.car.reset();
       this.world.reset();
       this.traffic.reset();
@@ -269,9 +277,11 @@
       this.applyUpgrades();
       this.camera.reset();
       this.hud.toast('GAZLA!', '#39e6ff');
+      if (G.Sound) { G.Sound.resume(); G.Sound.start(); }
     }
 
     gameOver() {
+      if (G.Sound) G.Sound.gameOver();
       if (this.state !== 'race') return;
       this.state = 'over';
       const gained = Math.max(50, Math.floor(this.score * 0.06));
@@ -291,6 +301,16 @@
       if (score > 35000) return 'STREET KING';
       if (score > 15000) return 'RACER';
       return 'ROOKIE';
+    }
+
+    updateSound(dt) {
+      const S = G.Sound;
+      if (!S || !S.ready) return;
+      const c = this.car;
+      const racing = this.state === 'race' || this.state === 'paused';
+      S.engine(c ? c.speed : 0, racing && (this.input.up || this.touchBrake !== true), c ? c.boosting : false, racing);
+      const slip = c ? Math.min(1, Math.abs(c.drift) * 1.4 + (c.slide || 0)) : 0;
+      S.skid(this.state === 'race' ? slip : 0);
     }
 
     update(dt) {
@@ -321,6 +341,10 @@
         let rate = (kmh / 60) * (1 + this.car.drift * 2.2) * (1 + this.combo * 0.15);
         if (this.car.boosting) rate *= 1.4;
         this.score += rate * dt * 10;
+        if (!this._bestBeaten && this.best.score > 0 && this.score > this.best.score) {
+          this._bestBeaten = true;
+          this.hud.toast('YENİ REKOR!', '#ffd34d');
+        }
         if (this.car.drift > 0.55 && this.car.speed > 20) {
           this.comboTimer += dt;
           if (this.comboTimer > 1.2) { this.combo++; this.comboTimer = 0; if (this.combo % 3 === 0) this.hud.toast('KOMBO x' + (1 + this.combo), '#52ff6e'); }
@@ -348,6 +372,7 @@
         this.camera.update(dt);
       }
       if (racing || this.state === 'paused' || this.state === 'over') this.camera.update(dt);
+      this.updateSound(dt);
     }
 
     render(dt) {

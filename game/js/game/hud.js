@@ -53,11 +53,12 @@
       // relative layout, scaled by min(w,h)
       return {
         menuStart: { x: 0.5, y: 0.66, w: 0.34, h: 0.10, label: 'BAŞLA' },
-        restore: { x: 0.5, y: 0.79, w: 0.34, h: 0.075, label: 'SATIN ALMAYI GERİ YÜKLE' },
+        help: { x: 0.5, y: 0.79, w: 0.34, h: 0.075, label: 'NASIL OYNANIR' },
         shop: { x: 0.5, y: 0.87, w: 0.34, h: 0.065, label: 'TUNING' },
         resume: { x: 0.5, y: 0.52, w: 0.30, h: 0.09, label: 'DEVAM' },
         restart: { x: 0.5, y: 0.64, w: 0.30, h: 0.09, label: 'YENİDEN BAŞLAT' },
         garage: { x: 0.5, y: 0.76, w: 0.30, h: 0.09, label: 'GARAJ' },
+        mute: { x: 0.955, y: 0.115, w: 0.07, h: 0.055, label: '' },
         close: { x: 0.5, y: 0.82, w: 0.30, h: 0.08, label: 'KAPAT' }
       };
     }
@@ -76,6 +77,7 @@
       else if (st === 'paused') { this._drawRace(s, w, h); this._drawPause(s, w, h); }
       else if (st === 'over') { this._drawRace(s, w, h); this._drawOver(s, w, h); }
       else if (st === 'garage') { this._drawRace(s, w, h); this._drawGarage(s, w, h); }
+      else if (st === 'help') { this._drawMenu(s, w, h); this._drawHelp(s, w, h); }
       this._drawToast(s, w, h);
       if (this.game.state === 'race') this._drawTouch(s, w, h);
     }
@@ -84,9 +86,9 @@
       const ctx = this.ctx;
       // dark gradient at the top/bottom for readability
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(2,6,14,0.88)');
-      g.addColorStop(0.45, 'rgba(2,6,14,0.25)');
-      g.addColorStop(1, 'rgba(2,6,14,0.90)');
+      g.addColorStop(0, 'rgba(2,6,14,0.80)');
+      g.addColorStop(0.42, 'rgba(2,6,14,0.10)');
+      g.addColorStop(1, 'rgba(2,6,14,0.86)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
 
@@ -127,7 +129,7 @@
       ctx.fillText('MESAFE ' + M.formatScore(Math.round(best.distance || 0)) + ' M   •   ' + (best.rank || 'ROOKIE'), cx, h * 0.525);
 
       this._button('menuStart', s, w, h, true);
-      this._button('restore', s, w, h, false);
+      this._button('help', s, w, h, false);
       this._button('shop', s, w, h, false);
 
       ctx.fillStyle = C.dim;
@@ -268,6 +270,49 @@
       }
     }
 
+    _drawHelp(s, w, h) {
+      const ctx = this.ctx;
+      ctx.fillStyle = 'rgba(2,6,14,0.85)';
+      ctx.fillRect(0, 0, w, h);
+      const cx = w / 2;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = C.accent;
+      ctx.font = font(s * 0.048, 900);
+      ctx.fillText('NASIL OYNANIR', cx, h * 0.17);
+
+      const rows = [
+        ['DIREKSIYON', 'Klavye  < >  veya  sol pedler / ekrani surukle'],
+        ['DRIFT', 'Bosluk  veya  DRIFT dugmesini basili tut'],
+        ['NITRO', 'Shift  veya  TURBO dugmesi'],
+        ['FREN', 'Asagi ok  veya  ekranin alt ortasina bas'],
+        ['DURAKLAT', 'Esc  veya  sag ustteki  II  dugmesi'],
+        ['GAZ', 'Otomatik - arac kendi hizlanir'],
+        ['PUAN', 'Hiz + drift kombo carpani, kazada sifirlanir'],
+        ['KREDI', 'Skordan kazanilir, TUNING garajinda harcanir']
+      ];
+      const top = h * 0.255;
+      const step = s * 0.065;
+      const keyX = Math.max(w * 0.20, cx - s * 0.42);
+      const descX = keyX + Math.min(w * 0.06, s * 0.10);
+      ctx.font = font(s * 0.024, 700);
+      rows.forEach((r, i) => {
+        const y = top + i * step;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = C.accent2;
+        ctx.fillText(r[0], keyX, y);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(230,245,255,0.82)';
+        ctx.fillText(r[1], descX, y);
+      });
+
+      this.buttons.close.y = 0.86;
+      this.buttons.close.label = 'GERİ';
+      this._button('close', s, w, h, true);
+      this.buttons.close.y = 0.82;
+      this.buttons.close.label = 'KAPAT';
+    }
+
     _drawPause(s, w, h) {
       const ctx = this.ctx;
       ctx.fillStyle = 'rgba(2,6,14,0.72)';
@@ -331,7 +376,7 @@
         ctx.textAlign = 'right';
         ctx.fillStyle = owned ? C.accent2 : (g.coins >= it.cost ? C.gold : C.warn);
         ctx.font = font(s * 0.026, 800);
-        ctx.fillText(owned ? 'AÇIK' : M.formatScore(it.cost) + ' KREDİ', x + w * 0.28, y);
+        ctx.fillText(owned ? 'AÇIK' : M.formatScore(it.cost) + ' KREDİ', x + w * 0.27, y);
         this.controls.push({ id: 'up:' + it.id, x: x - w * 0.30, y: y - s * 0.035, w: w * 0.60, h: s * 0.07 });
         y += s * 0.085;
       }
@@ -369,12 +414,16 @@
       this._touchBtn(right, big * 0.5, '>', g.input.right, false);
       this._touchBtn(drift, big * 0.46, 'DRIFT', g.input.drift, true);
       this._touchBtn(boost, big * 0.46, 'TURBO', g.input.boost, true);
-      // pause
-      this._touchBtn({ x: w - pad - s * 0.02, y: pad + s * 0.035 }, s * 0.026, '| |', false, false, true);
+      // pause + sound toggle (top right, stacked)
+      this._touchBtn({ x: w - pad - s * 0.02, y: pad + s * 0.032 }, s * 0.026, '| |', false, false, true);
+      const muted = G.Sound && G.Sound.muted;
+      this._touchBtn({ x: w - pad - s * 0.02, y: pad + s * 0.112 }, s * 0.024,
+        muted ? 'x' : '))', false, false, true);
       for (const [c, id] of [[left, 'left'], [right, 'right'], [drift, 'drift'], [boost, 'boost']]) {
         bt.push({ id, x: c.x - big * 0.5, y: c.y - big * 0.5, w: big, h: big });
       }
       bt.push({ id: 'pause', x: w - pad - s * 0.06, y: pad - s * 0.01, w: s * 0.09, h: s * 0.08 });
+      bt.push({ id: 'mute', x: w - pad - s * 0.06, y: pad + s * 0.07, w: s * 0.09, h: s * 0.08 });
       // throttle is automatic on mobile; hint it once
     }
 

@@ -67,12 +67,14 @@
             car.boost = Math.min(1, car.boost + 0.34);
             it.hit = true;
             g.fx.pickup(it.x, -it.z, [0.2, 0.9, 1.0]);
+            if (G.Sound) G.Sound.nitro();
             g.hud.toast('TURBO +', '#3ee8ff');
             g.score += 120;
           } else if (it.type === 'repair') {
             car.repair(22);
             it.hit = true;
             g.fx.pickup(it.x, -it.z, [0.3, 1.0, 0.4]);
+            if (G.Sound) G.Sound.repair();
             g.hud.toast('ONARIM +22', '#59ff7a');
             g.score += 90;
           } else if (it.type === 'cone') {
