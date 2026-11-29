@@ -529,7 +529,8 @@
       return {
         viewProj: this.viewProj,
         pos: new Float32Array(this.eye),
-        sunDir: new Float32Array(garage ? [0.30, 0.72, 0.62] : [-0.62, 0.20, -0.75]),
+        sunDir: new Float32Array(garage ? [0.30, 0.72, 0.62]
+          : (menu ? [0.55, 0.62, 0.58] : [-0.62, 0.20, -0.75])),
         // (duplicates below document the shared defaults; the per-mode values win)
         groundColor: new Float32Array([0.014, 0.012, 0.016]),
         neonB: new Float32Array([0.03, 0.34, 0.62]),
@@ -537,8 +538,10 @@
         time: game.time,
         headlight: garage ? 0.0 : (menu ? 0.55 : 1.0),
         // the menu doubles as a showroom: brighter key light and headlights on
-        sunColor: new Float32Array(garage ? [3.10, 2.15, 1.55] : (menu ? [1.35, 0.72, 0.42] : [0.95, 0.46, 0.24])),
-        skyColor: new Float32Array(garage ? [0.30, 0.34, 0.48] : (menu ? [0.055, 0.075, 0.14] : [0.030, 0.044, 0.090])),
+        sunColor: new Float32Array(garage ? [3.10, 2.15, 1.55]
+          : (menu ? [1.45, 1.42, 1.55] : [0.95, 0.46, 0.24])),
+        skyColor: new Float32Array(garage ? [0.30, 0.34, 0.48]
+          : (menu ? [0.095, 0.125, 0.225] : [0.030, 0.044, 0.090])),
         neonA: new Float32Array(garage ? [0.80, 0.22, 1.05] : (menu ? [0.55, 0.10, 0.80] : [0.42, 0.06, 0.62])),
         carPos: new Float32Array([car.x, 0.75, -1.0]),
         carDir: new Float32Array([-Math.sin(car.yaw) * 0.0, -0.06, -1.0])
