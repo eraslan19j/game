@@ -254,11 +254,12 @@
 
     applyUpgrades() {
       const u = this.save.upgrades || {};
-      G.CarPhys.maxSpeed = 74 + (u.engine ? 9 : 0);
-      G.CarPhys.accel = 16.5 + (u.engine ? 2.2 : 0);
-      G.CarPhys.driftGrip = u.grip ? 1.35 : 1.05;
-      G.CarPhys.crashSpeedLoss = u.armor ? 0.30 : 0.42;
-      G.CarPhys.boostSpeed = 92 + (u.boost ? 6 : 0);
+      // upgrades feed the physical model, not display numbers
+      G.CarPhys.powerScale = u.engine ? 1.18 : 1.0;
+      G.CarPhys.gripScale = u.grip ? 1.12 : 1.0;
+      G.CarPhys.muRear = (u.grip ? 1.16 : 1.05);
+      G.CarPhys.boostCapacity = u.boost ? 1.45 : 1.0;
+      G.CarPhys.boostForce = u.boost ? 6400 : 5200;
     }
 
     /* ------------------------------------------------------------ states -- */
@@ -355,9 +356,8 @@
           if (this.comboTimer <= 0) this.combo = Math.max(0, this.combo - dt * 2);
         }
         this.flash = Math.max(0, this.flash - dt * 1.5);
-        // brake: keyboard ArrowDown or holding the bottom-centre of the screen
+        // touch brake is folded into the input the car model already sees
         merged.down = merged.down || !!this.touchBrake;
-        if (merged.down) this.car.speed = Math.max(0, this.car.speed - 22 * dt);
         // slow fuel-style timer pressure: rival catches up
         if (this.traffic.ai && this.traffic.ai.z > -12) this.traffic.ai.z = -14;
       } else if (this.state === 'over' || this.state === 'paused' || this.state === 'garage') {
@@ -404,10 +404,10 @@
       if (!body) return;
       const z = -1.0;
       // nose points -Z: forward = (+X in model) rotated by PI
-      const yaw = Math.PI + car.yaw;
+      const yaw = Math.PI + M.clamp(car.yaw, -0.9, 0.9);
       const bob = Math.sin(this.time * 18) * 0.012 * (car.speed / 80) - car.suspension;
-      const roll = -car.yaw * 0.35;
-      const m = r.model(car.x, 0.02 + bob, z, yaw, 0, roll, 1);
+      // body roll and dive/squat come straight from the physics load transfer
+      const m = r.model(car.x, 0.02 + bob, z, yaw, car.pitch, car.roll, 1);
       r.drawMesh(body, 1, m, 0);
     }
 
@@ -467,21 +467,31 @@
         lookX = car.x + 2.2; lookY = 0.80; lookZ = -0.4;
         fovT = 44 * Math.PI / 180;
       } else if (mode === 'menu') {
-        // slow orbit hero shot of the car
-        const t = g.time * 0.35;
-        const r = 6.8;
-        targetX = car.x + Math.sin(t) * r;
-        targetY = 3.0;
-        targetZ = -1.0 + Math.cos(t) * r * 0.85;
-        // keep the car in the right third so the left-hand menu panel stays clear
-        lookX = car.x + 3.0; lookY = 0.95; lookZ = -2.6;
-        fovT = 58 * Math.PI / 180;
+        // slow arc behind the car: a full orbit used to swing the car out of
+        // frame (and behind the menu panel), so the phase is clamped
+        // slow sway around a fixed three-quarter framing; the look point sits
+        // AHEAD of the car on the -z side, which pushes the hero car into the
+        // right half of the frame so the left-hand menu column stays readable
+        // the look point sits to the LEFT of the car, which pushes the hero
+        // into the right third and keeps the left-hand menu column clear
+        const a = Math.sin(g.time * 0.42) * 0.8;
+        targetX = car.x + 3.0 + Math.sin(a) * 0.9;
+        targetY = 1.62;
+        targetZ = car.z + 7.1 - Math.cos(a) * 0.5;
+        lookX = car.x - 0.9;
+        lookY = 0.78;
+        lookZ = car.z + 2.5;
+        fovT = 42 * Math.PI / 180;
       } else {
-        const speedK = M.clamp(car.speed / 70, 0, 1);
-        targetX = car.x - Math.sin(car.yaw) * 2.4;
+        const speedK = M.clamp(Math.abs(car.speed) / 70, 0, 1);
+        // the chase cam trails the *course* (where the car is going), not the
+        // body heading: during a drift the camera stays behind the travel
+        // direction and the car sits at an angle in frame - the CarX look
+        const course = car.course || 0;
+        targetX = car.x - Math.sin(course) * 2.0;
         targetY = 2.35 + speedK * 0.25;
         targetZ = 5.9 + speedK * 1.2;
-        lookX = car.x + Math.sin(car.yaw) * 10;
+        lookX = car.x + Math.sin(course) * 10;
         lookY = 1.05;
         lookZ = -16;
         fovT = (58 + speedK * 9 + (car.boosting ? 5 : 0)) * Math.PI / 180;
@@ -495,7 +505,7 @@
       this.look[2] = M.damp(this.look[2], lookZ, 5, dt);
       this.fov = M.damp(this.fov, fovT, 3, dt);
       this.shake = M.damp(this.shake, car.shake * 0.5 + (car.boosting ? 0.12 : 0) + (car.offroad ? 0.25 : 0), 6, dt);
-      this.roll = M.damp(this.roll, -car.yaw * 0.10, 5, dt);
+      this.roll = M.damp(this.roll, -(car.roll || 0) * 0.55 - (car.yaw || 0) * 0.05, 5, dt);
     }
 
     buildMatrices(game) {
@@ -586,7 +596,8 @@
         speed: g.car.speed,
         score: g.score,
         draws: g.renderer.stats.draws,
-        tris: Math.round(g.renderer.stats.tris)
+        tris: Math.round(g.renderer.stats.tris),
+        car: g.car.telemetry()
       };
     },
     game() { return G.instance; }

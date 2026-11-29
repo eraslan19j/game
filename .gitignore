@@ -13,3 +13,6 @@ blender/.cache/
 
 # keep: dist/app/*.apk, dist/assets/*.glb, dist/carx_blender.blend,
 #       web/, art/, keys/emirdrive-release.jks (needed for updates)
+
+# reference photos pulled in-session (not shipped)
+image-search/

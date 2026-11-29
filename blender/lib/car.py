@@ -99,19 +99,19 @@ BODY_SECTIONS = [
 
 # greenhouse: x, base half-width, base z, roof half-width, roof z
 CABIN_SECTIONS = [
-    (-1.34, 0.86, 0.80, 0.58, 0.86),
-    (-1.06, 0.88, 0.83, 0.64, 1.02),
-    (-0.76, 0.87, 0.85, 0.68, 1.16),
-    (-0.36, 0.86, 0.85, 0.70, 1.22),
-    (0.10, 0.86, 0.85, 0.69, 1.22),
-    (0.50, 0.86, 0.84, 0.65, 1.14),
-    (0.86, 0.86, 0.82, 0.60, 0.99),
-    (1.06, 0.87, 0.79, 0.56, 0.86),
+    (-1.12, 0.86, 0.80, 0.58, 0.87),
+    (-0.99, 0.88, 0.83, 0.64, 1.03),
+    (-0.72, 0.87, 0.85, 0.68, 1.17),
+    (-0.40, 0.86, 0.85, 0.70, 1.23),
+    (0.02, 0.86, 0.85, 0.69, 1.23),
+    (0.42, 0.86, 0.84, 0.65, 1.15),
+    (0.78, 0.86, 0.82, 0.60, 1.00),
+    (1.00, 0.87, 0.79, 0.56, 0.87),
 ]
 
-WHEEL_X = 1.40
+WHEEL_X = 1.31      # 2.62 m wheelbase (was 2.80 -> looked like a limo)
 WHEEL_Y = 0.875
-WHEEL_R = 0.345
+WHEEL_R = 0.322     # 20" wheel + low profile tyre, matches the reference stance
 
 
 def _cabin_contour(s):
@@ -346,17 +346,17 @@ def build(collection=None, location=(0, 0, 0), name_prefix="Car"):
                                  mat=m["chrome"], collection=col))
     # GT wing
     extras.append(C.box(f"{name_prefix}_WingBlade", (0.40, 1.70, 0.042),
-                        loc=(-1.92, 0, 1.03), rot=(0, -0.10, 0),
+                        loc=(-1.84, 0, 1.03), rot=(0, -0.10, 0),
                         mat=m["trim"], collection=col, bevel=0.01))
     extras.append(C.box(f"{name_prefix}_WingGurney", (0.04, 1.68, 0.06),
-                        loc=(-2.08, 0, 1.07), rot=(0, -0.10, 0),
+                        loc=(-2.00, 0, 1.07), rot=(0, -0.10, 0),
                         mat=m["accent"], collection=col))
     for s in (-1, 1):
         extras.append(C.box(f"{name_prefix}_WingStand{s}", (0.26, 0.045, 0.30),
-                            loc=(-1.90, s * 0.60, 0.90), rot=(0, 0.10, 0),
+                            loc=(-1.82, s * 0.60, 0.90), rot=(0, 0.10, 0),
                             mat=m["trim"], collection=col, bevel=0.008))
         extras.append(C.box(f"{name_prefix}_WingPlate{s}", (0.44, 0.025, 0.15),
-                            loc=(-1.92, s * 0.85, 1.02),
+                            loc=(-1.84, s * 0.85, 1.02),
                             mat=m["accent"], collection=col, bevel=0.006))
         # mirrors
         extras.append(C.box(f"{name_prefix}_Mirror{s}", (0.09, 0.15, 0.08),

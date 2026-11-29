@@ -765,7 +765,7 @@ for (const t of shotTimes) {
   const st = G.Test.state();
   const shotName = SHOT_NAMES[shotTimes.indexOf(t)] || ('t' + String(Math.round(t * 10)).padStart(3, '0'));
   const f = capture(shotName);
-  report.push({ t, state: st.screen, speed: Math.round((st.speed || 0) * 3.6), score: Math.round(st.score || 0), hp: st.hp, particles: st.particles, smoke: st.smoke, draws: st.draws, tris: st.tris, file: path.basename(f) });
+  report.push({ t, state: st.screen, speed: Math.round((st.speed || 0) * 3.6), score: Math.round(st.score || 0), hp: st.hp, particles: st.particles, smoke: st.smoke, draws: st.draws, tris: st.tris, car: st.car, file: path.basename(f) });
 }
 console.log(JSON.stringify({ frames: frame, shots: report }, null, 1));
 

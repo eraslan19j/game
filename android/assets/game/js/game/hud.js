@@ -86,8 +86,9 @@
       const ctx = this.ctx;
       // dark gradient at the top/bottom for readability
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(2,6,14,0.88)');
-      g.addColorStop(0.55, 'rgba(2,6,14,0.42)');
+      g.addColorStop(0, 'rgba(2,6,14,0.93)');
+      g.addColorStop(0.42, 'rgba(2,6,14,0.74)');
+      g.addColorStop(0.72, 'rgba(2,6,14,0.34)');
       g.addColorStop(1, 'rgba(2,6,14,0.92)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
@@ -216,7 +217,7 @@
       ctx.beginPath();
       ctx.arc(cx, cy, r, Math.PI * 0.78, Math.PI * 2.22);
       ctx.stroke();
-      const sp = M.clamp(car.speed / G.CarPhys.boostSpeed, 0, 1);
+      const sp = M.clamp(Math.abs(car.speed) / 95, 0, 1);
       const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
       grad.addColorStop(0, C.accent);
       grad.addColorStop(0.7, C.accent2);

@@ -1,5 +1,39 @@
 # Sürüm notları
 
+## v1.0.1 — kurulum düzeltmesi + araç modeli (2026-11-29)
+
+### Kurulum hatası (INSTALL_FAILED_INVALID_APK)
+`build_apk.sh` `classes.dex` dosyasını `dex/classes.dex` olarak paketliyordu.
+Android yalnızca **arşiv kökündeki** `classes.dex` dosyasını arar; dosya
+bulunamayınca kurulum "code is missing" hatasıyla düşüyordu. Betik artık dex'i
+kök dizine yazıyor, `resources.arsc` 4 bayt hizasına getiriliyor ve sürüm
+1.0.1 (versionCode 2) olarak damgalanıyor.
+
+### Launcher ikonu
+48 dp'de okunmayan vektör ikon yerine, Blender render'ından üretilen gerçek
+bitmap ikonlar (mdpi → xxxhdpi, adaptive katmanlar dâhil): `tools/make_mipmaps.py`.
+
+### Araç modeli (referans: S15 sınıfı JDM drift kupesi)
+- Dingil mesafesi 2.80 → **2.62 m**, tekerlek yarıçapı 0.345 → **0.322 m**,
+  tavan uzunluğu kısaltıldı. Ölçülen tüm oranlar referansa %8'den yakın.
+- `tools/car_critique.py`: aracı gerçek referans fotoğraflardaki açılardan
+  render edip ölçüleri otomatik karşılaştıran denetim aracı (FAILS 0).
+
+### Sürüş fiziği (gerçek araç modeli)
+`game/js/game/car.js` baştan yazıldı:
+- **Motor + vites**: tork eğrisi, 5 ileri + geri, son dişli, debriyaj yumuşatma,
+  vites değiştirme eşikleri; HUD'da devir/vites telemetrisi.
+- **Lastik**: yanal kayma açısına dayalı tutunma, ağırlık aktarımı (fren dalışı,
+  gazda çökme), gazın arka lastikten çaldığı tutunma.
+- **Drift**: gövde yönü ile gidiş yönü ayrı iki açı; el freni arka tutunmayı
+  kesiyor, karşı direksiyon topluyor. Kamera artık gidiş yönünü takip ediyor,
+  yani araç drift sırasında kadrajda yan duruyor (CarX görünümü).
+- **Gövde yatışı**: fizikten gelen roll/pitch doğrudan render'a bağlı.
+
+### Kamera ve menü
+Menü kamerası sabit üç çeyrek kompozisyona alındı (araç sağ üçte, panel solda),
+menü perdesi sol tarafta daha opak.
+
 ## v1.0.0 — "İstanbul Gece" (2026-11-29)
 
 İlk yayın. CarX Street tarzında, tamamen prosedürel üretilmiş bir gece sokak

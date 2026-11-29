@@ -17,8 +17,8 @@ PATH="$JAVA_HOME/bin:$PATH"
 APP="android"
 OUT="dist/app"
 BUILD="$OUT/build"
-VERSION_NAME="${VERSION_NAME:-1.0.0}"
-VERSION_CODE="${VERSION_CODE:-1}"
+VERSION_NAME="${VERSION_NAME:-1.0.1}"
+VERSION_CODE="${VERSION_CODE:-2}"
 KEYSTORE="${KEYSTORE:-$ROOT/keys/emirdrive-release.jks}"
 KS_PASS="${KS_PASS:-emirdrive}"
 
@@ -67,7 +67,26 @@ java -cp "$TOOLCHAIN/d8.jar" com.android.tools.r8.D8 \
   --output "$BUILD/dex" $(find "$BUILD/classes" -name '*.class')
 
 cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
-(cd "$BUILD" && zip -q unsigned.apk dex/classes.dex)
+# Android only looks for classes.dex at the archive ROOT. Keeping it under
+# dex/ makes the installer bail out with INSTALL_FAILED_INVALID_APK
+# ("code is missing"), so the entry must sit next to AndroidManifest.xml.
+cp "$BUILD/dex/classes.dex" "$BUILD/classes.dex"
+(cd "$BUILD" && rm -f unsigned.apk && cp base.apk unsigned.apk && \
+  python3 - "$ROOT" <<'PY2'
+import sys, zipfile, shutil
+root = sys.argv[1]
+src = root + '/dist/app/build/unsigned.apk'
+tmp = root + '/dist/app/build/unsigned2.apk'
+with zipfile.ZipFile(src) as zin, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:
+    for item in zin.infolist():
+        if item.filename == 'dex/classes.dex' or item.filename == 'classes.dex':
+            continue
+        zout.writestr(item, zin.read(item.filename))
+    zout.write(root + '/dist/app/build/classes.dex', 'classes.dex')
+shutil.move(tmp, src)
+print('   classes.dex -> archive root')
+PY2
+)
 
 echo "==> 7/7 aligning + signing"
 if [ ! -f "$KEYSTORE" ]; then
