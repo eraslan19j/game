@@ -165,7 +165,11 @@
           held.set(ev.pointerId, null);
           return;
         }
-        held.set(ev.pointerId, { start: p, x: p.x, y: p.y });
+        held.set(ev.pointerId, {
+          start: p, x: p.x, y: p.y,
+          brakeArea: this.state === 'race' && p.y > this.height * 0.74 &&
+            p.x > this.width * 0.30 && p.x < this.width * 0.70
+        });
         this.syncTouch();
       };
       const move = (ev) => {
@@ -195,15 +199,19 @@
     }
 
     syncTouch() {
-      // touch/joystick input -> steering flags (keeps keyboard working too)
-      let left = false, right = false;
+      // touch/joystick input -> steering + brake flags (keyboard still works)
+      let left = false, right = false, brake = false;
       for (const h of this._touch.values()) {
-        if (!h || h.dx === undefined) continue;
-        if (h.dx < -0.12) left = true;
-        if (h.dx > 0.12) right = true;
+        if (!h) continue;
+        if (h.dx !== undefined) {
+          if (h.dx < -0.12) left = true;
+          if (h.dx > 0.12) right = true;
+        }
+        if (h.brakeArea) brake = true;
       }
       this.touchLeft = left;
       this.touchRight = right;
+      this.touchBrake = brake;
     }
 
     onAction(id) {
@@ -321,6 +329,9 @@
           if (this.comboTimer <= 0) this.combo = Math.max(0, this.combo - dt * 2);
         }
         this.flash = Math.max(0, this.flash - dt * 1.5);
+        // brake: keyboard ArrowDown or holding the bottom-centre of the screen
+        merged.down = merged.down || !!this.touchBrake;
+        if (merged.down) this.car.speed = Math.max(0, this.car.speed - 22 * dt);
         // slow fuel-style timer pressure: rival catches up
         if (this.traffic.ai && this.traffic.ai.z > -12) this.traffic.ai.z = -14;
       } else if (this.state === 'over' || this.state === 'paused' || this.state === 'garage') {

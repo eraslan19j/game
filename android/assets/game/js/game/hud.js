@@ -372,7 +372,7 @@
       this._touchBtn(drift, big * 0.46, 'DRIFT', g.input.drift, true);
       this._touchBtn(boost, big * 0.46, 'TURBO', g.input.boost, true);
       // pause
-      this._touchBtn({ x: w - pad - s * 0.03, y: pad + s * 0.03 }, s * 0.028, 'II', false, false, true);
+      this._touchBtn({ x: w - pad - s * 0.02, y: pad + s * 0.035 }, s * 0.026, '| |', false, false, true);
       for (const [c, id] of [[left, 'left'], [right, 'right'], [drift, 'drift'], [boost, 'boost']]) {
         bt.push({ id, x: c.x - big * 0.5, y: c.y - big * 0.5, w: big, h: big });
       }
